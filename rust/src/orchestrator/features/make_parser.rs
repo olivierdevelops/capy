@@ -611,6 +611,13 @@ impl OuterP {
                 Ok(st) => stmts.push(st),
                 Err(e) if self.recover => {
                     let report = self.should_report(before);
+                    // capyler G01b — the token that did not fit, taken from the
+                    // furthest record before it is reset just below.
+                    let stopped = if report && self.fail_code == codes::NO_MATCH {
+                        self.stopped_label(before)
+                    } else {
+                        None
+                    };
                     // Reset the furthest record per statement, or a later, worse
                     // guess would stick to every subsequent failure.
                     self.furthest = Furthest::default();
@@ -622,7 +629,10 @@ impl OuterP {
                     if report {
                         let span = self.span_between(before, self.pos.max(before + 1));
                         let code = std::mem::replace(&mut self.fail_code, codes::NO_MATCH);
-                        let d = Diagnostic::error(code, span, e.msg.clone());
+                        let mut d = Diagnostic::error(code, span, e.msg.clone());
+                        if let Some(l) = stopped {
+                            d = d.with_label(l);
+                        }
                         self.diagnostics.push(d);
                         self.last_reported = Some(before);
                         errors.push(ErrorNode {
@@ -1165,6 +1175,47 @@ impl OuterP {
         self.cands.fns.iter().any(|f| {
             f.elements.first().map(|e| !e.is_capture && e.literal == text).unwrap_or(false)
         })
+    }
+
+    /// capyler G01b — the label a recovered `E0001` carries: where the statement
+    /// stopped fitting, as a span a consumer can read without the message text.
+    ///
+    /// The token is the one `parse_stmt` reports: the furthest one when some
+    /// shape got past the statement's first token, else that first token. The
+    /// primary span stays the whole statement; this only adds a label, so a
+    /// consumer that ignores labels sees no change.
+    ///
+    /// ```text
+    ///   out[0] = = 3          primary  ^^^^^^^^^^^^  the statement
+    ///            ^            label    -             "does not fit here"
+    ///   def a =               label           -      zero wide, after `=`:
+    ///                                                "the statement ends here"
+    /// ```
+    ///
+    /// A token with no place in the source (a line end, an indent change, the
+    /// end of input; `col == 0`) means the statement ended where a shape wanted
+    /// more: the label is then zero wide, just after the statement's last token.
+    /// No label when even that cannot be placed.
+    fn stopped_label(&self, stmt_start: usize) -> Option<crate::domain::errors::Label> {
+        let at = if self.furthest.index > stmt_start && !self.furthest.lazy.is_empty() {
+            self.furthest.index
+        } else {
+            stmt_start
+        };
+        let tok = self.toks.get(at)?;
+        if tok.col > 0 {
+            let end = tok.col + tok.span().max(1);
+            return Some(crate::domain::errors::Label::new(
+                Span::new(tok.line, tok.col, tok.line, end),
+                "does not fit here",
+            ));
+        }
+        let last = self.toks[stmt_start..at].iter().rev().find(|t| t.col > 0)?;
+        let end = last.col + last.span();
+        Some(crate::domain::errors::Label::new(
+            Span::new(last.line, end, last.line, end),
+            "the statement ends here",
+        ))
     }
 
     /// PLAN-2026-0002 R14 — turn the furthest record into an error.

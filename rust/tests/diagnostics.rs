@@ -232,3 +232,30 @@ fn recovery_always_terminates() {
     assert!(r.tree.stmts.is_empty());
     assert!(!r.diagnostics.is_empty());
 }
+
+/// capyler G01b — a recovered E0001 keeps the token that did not fit as its
+/// first label, so a consumer can name it without reading the message text.
+/// The primary span stays the whole statement.
+#[test]
+fn recovered_no_match_labels_the_token_that_did_not_fit() {
+    let lib = Library::new(FN_LIB).expect("library compiles");
+    // `let x 5`: the `let` shape gets past `let` and `x`, then wants `=` at `5`.
+    let r = lib.parse("let x 5\n");
+    assert_eq!(r.diagnostics.len(), 1, "{:?}", r.diagnostics);
+    let d = &r.diagnostics[0];
+    assert_eq!(d.code, "E0001");
+    assert_eq!((d.primary.start_line, d.primary.start_col), (1, 1), "primary is the statement");
+    let l = d.labels.first().expect("a label for the token that did not fit");
+    assert_eq!((l.span.start_line, l.span.start_col, l.span.end_line, l.span.end_col), (1, 7, 1, 8));
+
+    // Nothing gets past the first token: the label is that token.
+    let r = lib.parse("bogus one\n");
+    let l = r.diagnostics[0].labels.first().expect("a label for the first token");
+    assert_eq!((l.span.start_line, l.span.start_col, l.span.end_col), (1, 1, 6));
+
+    // The statement ends where a shape wanted more (`=` after `let x`): a
+    // zero-wide label just after its last token.
+    let r = lib.parse("let x\n");
+    let l = r.diagnostics[0].labels.first().expect("a label at the statement's end");
+    assert_eq!((l.span.start_line, l.span.start_col, l.span.end_col), (1, 6, 6));
+}

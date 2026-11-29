@@ -8,6 +8,18 @@ may break between minor versions**.
 
 ## [Unreleased]
 
+### Fixed
+
+- A lexer refusal from `Library::parse` (an unterminated string or backtick literal, an
+  unmatched closing bracket, an unexpected character) is an `E0001` placed at that
+  character, with a label there; before, its span was empty and the line was only in the
+  text. The message text and `Library::run`'s error are unchanged.
+- PLAN-2026-0002 R14: a shape that matched all its elements and then met a token where
+  the statement should end now records that token (wanting a newline), so the furthest
+  token, and the recovered `E0001`'s label, is that token and not an earlier one
+  (`let x = (1) g` names `g`). The message of such a statement can change, for example
+  from `no library function matches token "let"` to `expected a newline, found "g"`.
+
 ## [0.27.1] — 2026-11-17
 
 ### Fixed

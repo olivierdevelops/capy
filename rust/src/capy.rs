@@ -26,8 +26,8 @@
 //! template / config language; the renderer walks the parsed AST directly.
 
 use crate::domain::docs::render_library_docs as domain_render_docs;
-use crate::domain::ast::{Block as DomainBlock, Span};
-use crate::domain::errors::{codes, CapyError, Diagnostic};
+use crate::domain::ast::Block as DomainBlock;
+use crate::domain::errors::{CapyError, Diagnostic};
 use crate::domain::host::{Host, NoOpHost};
 use crate::domain::library::Library as DomainLibrary;
 use crate::infra::{define_extractor, preprocessor};
@@ -151,18 +151,11 @@ impl Library {
     /// `diagnostics` (or `tree.errors`) before trusting the tree — a partial
     /// parse looks exactly like a complete one if you only read `stmts`.
     pub fn parse(&self, script_src: &str) -> ParseResult {
-        let toks = match make_lexer::tokenize_with_trivia(script_src, &self.lib.comments) {
+        // capyler G01b (Q-G01b-1): a lexer refusal is an E0001 placed at the
+        // character it could not take, with a label there; its text is unchanged.
+        let toks = match make_lexer::tokenize_with_trivia_diag(script_src, &self.lib.comments) {
             Ok(t) => t,
-            Err(e) => {
-                return ParseResult {
-                    tree: DomainBlock::default(),
-                    diagnostics: vec![Diagnostic::error(
-                        codes::NO_MATCH,
-                        Span::new(e.line, e.col, e.line, e.col + 1),
-                        e.msg,
-                    )],
-                }
-            }
+            Err(d) => return ParseResult { tree: DomainBlock::default(), diagnostics: vec![*d] },
         };
         let (tree, diagnostics) =
             make_parser::parse_recovering_with(toks, script_src, &self.lib, Some(self.cands.clone()));

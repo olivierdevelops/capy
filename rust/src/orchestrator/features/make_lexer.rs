@@ -6,7 +6,8 @@
 //! library's patterns decide what those words mean. This is the core of
 //! "0 default grammar".
 
-use crate::domain::errors::CapyError;
+use crate::domain::ast::Span;
+use crate::domain::errors::{codes, CapyError, Diagnostic, Label};
 use crate::domain::token::{Token, TokenKind};
 use crate::gofmt;
 
@@ -50,7 +51,7 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, CapyError> {
 
 /// Port of `tokenizeWith`.
 pub fn tokenize_with(source: &str, comment_markers: &[String]) -> Result<Vec<Token>, CapyError> {
-    tokenize_impl(source, comment_markers, false, 1)
+    tokenize_impl(source, comment_markers, false, 1).map_err(|d| plain(&d))
 }
 
 /// PLAN-2026-0001 R27 — like [`tokenize_with`], but retains comments as
@@ -64,7 +65,40 @@ pub fn tokenize_with_trivia(
     source: &str,
     comment_markers: &[String],
 ) -> Result<Vec<Token>, CapyError> {
+    tokenize_impl(source, comment_markers, true, 1).map_err(|d| plain(&d))
+}
+
+/// capyler G01b (Q-G01b-1) — as [`tokenize_with_trivia`], but a refusal comes back
+/// as the diagnostic [`Library::parse`](crate::capy::Library::parse) reports: code
+/// `E0001`, the same message text as the `CapyError` the other entry points give,
+/// and, where that error had only a line in its text, a real position. The primary
+/// span and the first label are the character the lexer could not take:
+///
+/// ```text
+///   def age_of(p: &'x Person) int {
+///                  ^            primary 9:16-9:17   "line 9: unterminated string"
+///                  -            label   9:16-9:17   "this string is never closed"
+/// ```
+pub(crate) fn tokenize_with_trivia_diag(
+    source: &str,
+    comment_markers: &[String],
+) -> Result<Vec<Token>, Box<Diagnostic>> {
     tokenize_impl(source, comment_markers, true, 1)
+}
+
+/// The `CapyError` every public entry point has always returned for a lexer
+/// refusal: plain, positionless, with the line in its text. The position lives
+/// only in the diagnostic, so `Library::run` and the CLI print what they did.
+fn plain(d: &Diagnostic) -> CapyError {
+    CapyError::msg(d.msg.clone())
+}
+
+/// A lexer refusal at one character: `width` bytes at `line:col`, primary span
+/// and label alike; `msg` is the text the lexer has always given.
+/// Boxed: a `Diagnostic` is large and the lexer returns it only on refusal.
+fn refusal(line: usize, col: usize, width: usize, msg: String, label: &str) -> Box<Diagnostic> {
+    let span = Span::new(line, col, line, col + width.max(1));
+    Box::new(Diagnostic::error(codes::NO_MATCH, span, msg).with_label(Label::new(span, label)))
 }
 
 /// As [`tokenize_with_trivia`] for a SUFFIX of a script: the first line of `source` is line
@@ -75,7 +109,7 @@ pub(crate) fn tokenize_with_trivia_from(
     comment_markers: &[String],
     line_base: usize,
 ) -> Result<Vec<Token>, CapyError> {
-    tokenize_impl(source, comment_markers, true, line_base)
+    tokenize_impl(source, comment_markers, true, line_base).map_err(|d| plain(&d))
 }
 
 fn tokenize_impl(
@@ -83,7 +117,7 @@ fn tokenize_impl(
     comment_markers: &[String],
     keep_comments: bool,
     line_base: usize,
-) -> Result<Vec<Token>, CapyError> {
+) -> Result<Vec<Token>, Box<Diagnostic>> {
     let mut toks: Vec<Token> = Vec::new();
     let mut indents: Vec<usize> = vec![0];
     let mut bracket: i64 = 0;
@@ -185,12 +219,36 @@ fn tokenize_impl(
             line = &line[i..];
         }
 
+        let line_start = toks.len();
         let open_delta =
             tokenize_line(keep_comments, line, li + line_base, comment_markers, start_col, &mut toks)?;
-        bracket += open_delta;
-        if bracket < 0 {
-            return Err(CapyError::msg(format!("line {}: unmatched closing bracket", li + line_base)));
+        if bracket + open_delta < 0 {
+            // The closing bracket that took the depth below zero: walk this line's
+            // tokens from the depth the line began at.
+            let mut depth = bracket;
+            let mut at = (li + line_base, start_col);
+            for t in &toks[line_start..] {
+                match t.kind {
+                    TokenKind::LParen | TokenKind::LBrack | TokenKind::LBrace => depth += 1,
+                    TokenKind::RParen | TokenKind::RBrack | TokenKind::RBrace => {
+                        depth -= 1;
+                        if depth < 0 {
+                            at = (t.line, t.col);
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            return Err(refusal(
+                at.0,
+                at.1,
+                1,
+                format!("line {}: unmatched closing bracket", li + line_base),
+                "this closing bracket has no opening one",
+            ));
         }
+        bracket += open_delta;
         // Always emit NEWLINE at end of a logical line. Inside brackets the
         // value parsers (parse_obj_lit / parse_list_lit / paren sub-call) skip
         // them; block parsers (for `{...}` style blocks) use them as statement
@@ -242,8 +300,10 @@ fn merge_backtick_lines<'a>(
     lines: &[&'a str],
     comment_markers: &[String],
     line_base: usize,
-) -> Result<Vec<std::borrow::Cow<'a, str>>, CapyError> {
+) -> Result<Vec<std::borrow::Cow<'a, str>>, Box<Diagnostic>> {
     let mut open_at = 0usize;
+    // Byte column of the backtick that opened the literal, on line `open_at`.
+    let mut open_col = 0usize;
     let mut out: Vec<std::borrow::Cow<'a, str>> = Vec::with_capacity(lines.len());
     let mut cur = String::new();
     let mut in_backtick = false;
@@ -292,6 +352,7 @@ fn merge_backtick_lines<'a>(
                 in_backtick = !in_backtick;
                 if in_backtick {
                     open_at = li;
+                    open_col = i + 1;
                 }
             }
             // Bytes are pushed individually in Go; reassemble via raw bytes so
@@ -304,10 +365,13 @@ fn merge_backtick_lines<'a>(
         }
     }
     if in_backtick {
-        return Err(CapyError::msg(format!(
-            "line {}: backtick literal opened here is never closed",
-            open_at + line_base
-        )));
+        return Err(refusal(
+            open_at + line_base,
+            open_col,
+            1,
+            format!("line {}: backtick literal opened here is never closed", open_at + line_base),
+            "this backtick literal is never closed",
+        ));
     }
     if !cur.is_empty() {
         out.push(std::borrow::Cow::Owned(cur));
@@ -328,7 +392,7 @@ fn tokenize_line(
     comment_markers: &[String],
     start_col: usize,
     toks: &mut Vec<Token>,
-) -> Result<i64, CapyError> {
+) -> Result<i64, Box<Diagnostic>> {
     let mut open: i64 = 0;
     let mut i = 0usize;
     let mut col = start_col;
@@ -367,14 +431,16 @@ fn tokenize_line(
             }
             i = b.len();
         } else if r == '"' || r == '\'' {
-            let (s, n) = read_string(&line[i..], r as u8)
-                .map_err(|e| CapyError::msg(format!("line {}: {}", line_no, e)))?;
+            let (s, n) = read_string(&line[i..], r as u8).map_err(|e| {
+                refusal(line_no, col, 1, format!("line {}: {}", line_no, e), "this string is never closed")
+            })?;
             toks.push(Token { kind: TokenKind::Str, text: s, line: line_no, col, width: n });
             i += n;
             col += n;
         } else if r == '`' {
-            let (s, n) = read_string(&line[i..], b'`')
-                .map_err(|e| CapyError::msg(format!("line {}: {}", line_no, e)))?;
+            let (s, n) = read_string(&line[i..], b'`').map_err(|e| {
+                refusal(line_no, col, 1, format!("line {}: {}", line_no, e), "this backtick literal is never closed")
+            })?;
             toks.push(Token { kind: TokenKind::Template, text: s, line: line_no, col, width: n });
             i += n;
             col += n;
@@ -456,12 +522,13 @@ fn tokenize_line(
             i += n;
             col += n;
         } else {
-            return Err(CapyError::msg(format!(
-                "line {} col {}: unexpected character {}",
+            return Err(refusal(
                 line_no,
                 col,
-                gofmt::quote_rune(r)
-            )));
+                r.len_utf8(),
+                format!("line {} col {}: unexpected character {}", line_no, col, gofmt::quote_rune(r)),
+                "no token starts with this character",
+            ));
         }
     }
     Ok(open)

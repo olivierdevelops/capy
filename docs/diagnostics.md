@@ -39,6 +39,15 @@ where *that* one stopped.
    shape `assign`  failed at index 1
 ```
 
+A shape that matched every one of its elements and then met a token where the
+statement should end stopped there too: that token is recorded as wanting a newline,
+so `let x = (1) g` reports `expected a newline, found "g"`, not an earlier token.
+
+```text
+   let x = (1) g
+               ^  shape `let` matched through `)`, then wanted a newline here
+```
+
 When several shapes stop at the **same** token, their expectations are unioned,
 so you see every alternative:
 
@@ -64,6 +73,18 @@ new situations get new codes.
 `E0003` reads `nesting too deep (limit 64) while matching "call | name | num"` and is
 reported when a statement fails because the nesting bound was reached. Before 0.24.0 it
 arrived as `E0001`.
+
+A character the lexer cannot take (a string or backtick literal never closed, a closing
+bracket with no opening one, a character no token starts with) also arrives as `E0001`
+from `Library::parse`, before any shape is tried. Its message is the lexer's
+(`line 9: unterminated string`); its primary span and its one label are that character,
+so a consumer can place it without reading the text. `Library::run` returns the same
+positionless error as before.
+
+```text
+   9 │ def age_of(p: &'x Person) int {
+     │                ^ -  this string is never closed        primary and label: 9:16
+```
 
 A reserved code is published so that its meaning is fixed before anything produces it.
 Until `E0002` is emitted that situation still arrives as `E0001`, so do not treat the

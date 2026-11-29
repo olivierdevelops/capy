@@ -218,6 +218,9 @@ struct LiteFrame {
 enum LazyExp {
     Lit { func: Arc<FuncDef>, elem: usize },
     Owned(Expectation),
+    /// capyler G01b P3 — a shape matched up to here and the statement did not
+    /// end: a newline was wanted. Resolved to `Expectation::Kind("newline")`.
+    Newline,
 }
 
 impl Furthest {
@@ -228,6 +231,7 @@ impl Furthest {
             .map(|l| match l {
                 LazyExp::Lit { func, elem } => Expectation::Literal(func.elements[*elem].literal.clone()),
                 LazyExp::Owned(e) => e.clone(),
+                LazyExp::Newline => Expectation::Kind("newline".to_string()),
             })
             .collect()
     }
@@ -769,6 +773,8 @@ impl OuterP {
                     if self.peek_kind() != TokenKind::Newline
                         && self.peek_kind() != TokenKind::Eof
                     {
+                        // R14 — the shape got through its block to here.
+                        self.note_lazy(LazyExp::Newline);
                         return Err(CapyError::msg(format!(
                             "line {}: expected newline after block close",
                             self.peek_line()
@@ -821,6 +827,11 @@ impl OuterP {
                 && self.peek_kind() != TokenKind::Newline
                 && self.peek_kind() != TokenKind::Eof
             {
+                // R14 — this shape matched every element up to here and the
+                // statement goes on: record the token it stopped at, or a later
+                // token is never the furthest (`out[0] = lift(7) lift` stopped at
+                // the second `lift`, but nothing else was recorded past `)`).
+                self.note_lazy(LazyExp::Newline);
                 self.rewind(saved);
                 continue;
             }

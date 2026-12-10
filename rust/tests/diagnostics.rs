@@ -232,3 +232,78 @@ fn recovery_always_terminates() {
     assert!(r.tree.stmts.is_empty());
     assert!(!r.diagnostics.is_empty());
 }
+
+/// capyler G01b — a recovered E0001 keeps the token that did not fit as its
+/// first label, so a consumer can name it without reading the message text.
+/// The primary span stays the whole statement.
+#[test]
+fn recovered_no_match_labels_the_token_that_did_not_fit() {
+    let lib = Library::new(FN_LIB).expect("library compiles");
+    // `let x 5`: the `let` shape gets past `let` and `x`, then wants `=` at `5`.
+    let r = lib.parse("let x 5\n");
+    assert_eq!(r.diagnostics.len(), 1, "{:?}", r.diagnostics);
+    let d = &r.diagnostics[0];
+    assert_eq!(d.code, "E0001");
+    assert_eq!((d.primary.start_line, d.primary.start_col), (1, 1), "primary is the statement");
+    let l = d.labels.first().expect("a label for the token that did not fit");
+    assert_eq!((l.span.start_line, l.span.start_col, l.span.end_line, l.span.end_col), (1, 7, 1, 8));
+
+    // Nothing gets past the first token: the label is that token.
+    let r = lib.parse("bogus one\n");
+    let l = r.diagnostics[0].labels.first().expect("a label for the first token");
+    assert_eq!((l.span.start_line, l.span.start_col, l.span.end_col), (1, 1, 6));
+
+    // The statement ends where a shape wanted more (`=` after `let x`): a
+    // zero-wide label just after its last token.
+    let r = lib.parse("let x\n");
+    let l = r.diagnostics[0].labels.first().expect("a label at the statement's end");
+    assert_eq!((l.span.start_line, l.span.start_col, l.span.end_col), (1, 6, 6));
+}
+
+/// capyler G01b P3 (PLAN-2026-0002 R14) — a shape that matched every element and
+/// then met a token where the statement should end got furthest: that token is
+/// recorded, so the label names it and not a token before it.
+///
+/// ```text
+///   let x = (1) g
+///              ^  before: `)`, the last place anything was recorded
+///                ^ now: `g`, where `let` stopped (a newline was wanted)
+/// ```
+#[test]
+fn a_statement_that_goes_on_after_a_complete_shape_labels_the_token_after_it() {
+    let lib = Library::new(FN_LIB).expect("library compiles");
+    let r = lib.parse("let x = (1) g\n");
+    assert_eq!(r.diagnostics.len(), 1, "{:?}", r.diagnostics);
+    let d = &r.diagnostics[0];
+    assert_eq!((d.primary.start_line, d.primary.start_col), (1, 1), "primary is the statement");
+    let l = d.labels.first().expect("a label");
+    assert_eq!((l.span.start_line, l.span.start_col, l.span.end_col), (1, 13, 14), "{:?}", d);
+    assert!(d.msg.contains("a newline"), "{}", d.msg);
+}
+
+/// capyler G01b (Q-G01b-1) — a lexer refusal is an E0001 at the character the
+/// lexer could not take, with a label there; its message text is unchanged, and
+/// `Library::run` still returns the same positionless error.
+#[test]
+fn a_lexer_refusal_is_placed_at_its_character() {
+    let lib = Library::new(FN_LIB).expect("library compiles");
+    for (src, at, width, msg) in [
+        ("let a = 1\nlet b = 'x\n", (2, 9), 1, "line 2: unterminated string"),
+        ("let a = 1\nlet b = `x\nlet c = 2\n", (2, 9), 1, "line 2: backtick literal opened here is never closed"),
+        ("let a = (1))\n", (1, 12), 1, "line 1: unmatched closing bracket"),
+        // Indented, so the column counts the stripped indent too; any non-ASCII
+        // character starts a name, so the refused one is an ASCII control byte.
+        ("let a = 1\n  let b = \u{1}\n", (2, 11), 1, "line 2 col 11: unexpected character '\\x01'"),
+    ] {
+        let r = lib.parse(src);
+        assert_eq!(r.diagnostics.len(), 1, "{src:?}: {:?}", r.diagnostics);
+        let d = &r.diagnostics[0];
+        assert_eq!(d.code, "E0001");
+        assert_eq!(d.msg, msg, "{src:?}");
+        assert_eq!((d.primary.start_line, d.primary.start_col, d.primary.end_col), (at.0, at.1, at.1 + width), "{src:?}");
+        let l = d.labels.first().expect("a label at the character");
+        assert_eq!(l.span, d.primary, "{src:?}");
+        let e = lib.run(src).expect_err("run refuses too");
+        assert_eq!((e.line, e.col, e.to_string()), (0, 0, msg.to_string()), "{src:?}");
+    }
+}

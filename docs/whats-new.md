@@ -4,6 +4,13 @@ title: What's new — engine primitives shipped in this release
 
 # What's new
 
+## 0.28.0 — an E0001 names the token that did not fit
+
+**Added.** A recovered `E0001` has label 0 on the token that did not fit; the primary span is
+still the whole statement. A lexer refusal from `Library::parse` is an `E0001` placed at its
+character. A statement that goes on after a complete shape now names the token after it.
+`Library::run`, the CLI and the C API are unchanged. See `diagnostics.md`.
+
 ## 0.27.1 — a backtick in a comment or string is just text
 
 **Fix.** One unpaired backtick in a comment used to swallow the rest of the file: the parse was clean and

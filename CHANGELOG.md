@@ -8,6 +8,29 @@ may break between minor versions**.
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-10
+
+### Added
+
+- A recovered `E0001` carries label 0 on the token that did not fit (the furthest token a
+  shape reached, or the statement's first token when none got past it). A token with no
+  place in the source (a line end, an indent change, the end of input) gives a zero-wide
+  label just after the statement's last token, text `the statement ends here`; otherwise
+  the text is `does not fit here`. The primary span stays the whole statement; the C API
+  and `capy.h` are unchanged.
+
+### Fixed
+
+- A lexer refusal from `Library::parse` (an unterminated string or backtick literal, an
+  unmatched closing bracket, an unexpected character) is an `E0001` placed at that
+  character, with a label there; before, its span was empty and the line was only in the
+  text. The message text and `Library::run`'s error are unchanged.
+- PLAN-2026-0002 R14: a shape that matched all its elements and then met a token where
+  the statement should end now records that token (wanting a newline), so the furthest
+  token, and the recovered `E0001`'s label, is that token and not an earlier one
+  (`let x = (1) g` names `g`). The message of such a statement can change, for example
+  from `no library function matches token "let"` to `expected a newline, found "g"`.
+
 ## [0.27.1] — 2026-11-17
 
 ### Fixed

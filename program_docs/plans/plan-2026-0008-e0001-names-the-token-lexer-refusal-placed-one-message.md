@@ -2,11 +2,11 @@
 document_id: PLAN-2026-0008
 title: Implementation Plan — An E0001 names the token that did not fit, a lexer refusal has a position, one broken construct gives one message
 document_type: plan
-status: draft
+status: approved
 
 created_date: 2026-11-29
-last_updated: 2026-11-29
-document_revision: 1
+last_updated: 2026-12-10
+document_revision: 2
 
 authors:
   - Olivier
@@ -60,7 +60,7 @@ next_review_date: 2027-05-29
 
 # Implementation Plan — An E0001 names the token that did not fit, a lexer refusal has a position, one broken construct gives one message
 
-> **Status:** Draft (awaiting the owner's approval; no `approval:` block yet)
+> **Status:** Approved (revision 2, 2026-12-10). The owner: "use recommendations" (recorded in capylar-go REF-2026-0144 DD-166): this plan as written, the release numbered 0.28.0 as recommended below. The tag waits for the owner's authorization.
 > **Created:** 2026-11-29
 > **Last Updated:** 2026-11-29
 > **Affected Versions:** proposed 0.28.0
@@ -320,3 +320,4 @@ built, is its own commit.
 | Revision | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-11-29 | Olivier, Claude | Draft for the owner's approval; documents 3bfbaa6 and 7b5feb9 after the fact and proposes P2 |
+| 2 | 2026-12-10 | Claude | Approved by the owner ("use recommendations", capylar-go DD-166); release 0.28.0 as recommended. |

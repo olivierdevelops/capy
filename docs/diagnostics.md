@@ -74,6 +74,12 @@ new situations get new codes.
 reported when a statement fails because the nesting bound was reached. Before 0.24.0 it
 arrived as `E0001`.
 
+A recovered `E0001` carries label 0 on the token that did not fit (since 0.28.0): the
+furthest token a shape reached, or the statement's first token when none got past it. A
+token with no place in the source (a line end, an indent change, the end of input) gives a
+zero-wide label just after the statement's last token, text `the statement ends here`;
+otherwise the text is `does not fit here`. The primary span stays the whole statement.
+
 A character the lexer cannot take (a string or backtick literal never closed, a closing
 bracket with no opening one, a character no token starts with) also arrives as `E0001`
 from `Library::parse`, before any shape is tried. Its message is the lexer's

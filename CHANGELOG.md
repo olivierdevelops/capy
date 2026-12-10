@@ -8,6 +8,17 @@ may break between minor versions**.
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-10
+
+### Added
+
+- A recovered `E0001` carries label 0 on the token that did not fit (the furthest token a
+  shape reached, or the statement's first token when none got past it). A token with no
+  place in the source (a line end, an indent change, the end of input) gives a zero-wide
+  label just after the statement's last token, text `the statement ends here`; otherwise
+  the text is `does not fit here`. The primary span stays the whole statement; the C API
+  and `capy.h` are unchanged.
+
 ### Fixed
 
 - A lexer refusal from `Library::parse` (an unterminated string or backtick literal, an

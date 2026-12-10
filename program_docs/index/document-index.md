@@ -118,8 +118,9 @@ Lookup by ID, type, status, component and owner, per `DOCUMENTATION.md` §17.
 | ARCH-2026-0002 | Architecture — The C ABI: Handles, Ids and Borrowed Strings | architecture | active | capy-ffi, capy-core | Capy Engine | 2026-10-13 | [`architecture/components/arch-2026-0002-c-abi-handles-ids-and-borrowed-strings.md`](../architecture/components/arch-2026-0002-c-abi-handles-ids-and-borrowed-strings.md) |
 | PLAN-2026-0007 | Implementation Plan — A backtick in a comment or string no longer opens a literal (0.27.1) | plan | completed | capy-core, docs | Capy Engine | 2026-11-17 | [`plans/plan-2026-0007-backtick-in-comment-or-string.md`](../plans/plan-2026-0007-backtick-in-comment-or-string.md) |
 | INC-2026-0004 | Incident — A Backtick in a Comment Drops the Rest of the File | incident | resolved | capy-core | Capy Engine | 2026-11-17 | [`incidents/resolved/inc-2026-0004-backtick-in-a-comment-drops-the-rest-of-the-file.md`](../incidents/resolved/inc-2026-0004-backtick-in-a-comment-drops-the-rest-of-the-file.md) |
-| PLAN-2026-0008 | Implementation Plan — An E0001 names the token that did not fit, a lexer refusal has a position, one broken construct gives one message | plan | draft | capy-core, docs | Capy Engine | 2026-11-29 | [`plans/plan-2026-0008-e0001-names-the-token-lexer-refusal-placed-one-message.md`](../plans/plan-2026-0008-e0001-names-the-token-lexer-refusal-placed-one-message.md) |
+| PLAN-2026-0008 | Implementation Plan — An E0001 names the token that did not fit, a lexer refusal has a position, one broken construct gives one message | plan | approved | capy-core, docs | Capy Engine | 2026-12-10 | [`plans/plan-2026-0008-e0001-names-the-token-lexer-refusal-placed-one-message.md`](../plans/plan-2026-0008-e0001-names-the-token-lexer-refusal-placed-one-message.md) |
 | INC-2026-0005 | Incident — A Statement That Goes On After a Complete Shape Names an Earlier Token | incident | mitigated | capy-core | Capy Engine | 2026-11-29 | [`incidents/active/inc-2026-0005-end-of-statement-rejection-not-recorded-as-furthest.md`](../incidents/active/inc-2026-0005-end-of-statement-rejection-not-recorded-as-furthest.md) |
+| REL-0.28.0 | Release 0.28.0 — an E0001 names the token that did not fit, a lexer refusal has a position | release | completed | capy-core, docs | Release Management | 2026-12-10 | [`releases/rel-0.28.0-release-notes.md`](../releases/rel-0.28.0-release-notes.md) |
 | REL-0.27.1 | Release 0.27.1 — a backtick in a comment or string is text | release | completed | capy-core, docs | Release Management | 2026-11-17 | [`releases/rel-0.27.1-release-notes.md`](../releases/rel-0.27.1-release-notes.md) |
 | REL-0.27.0 | Release 0.27.0 — } else { on one line | release | completed | capy-core, docs | Release Management | 2026-11-16 | [`releases/rel-0.27.0-release-notes.md`](../releases/rel-0.27.0-release-notes.md) |
 | REL-0.26.0 | Release 0.26.0 — Capy from C | release | completed | capy-ffi, capy-core, capy-cli, docs | Release Management | 2026-10-13 | [`releases/rel-0.26.0-release-notes.md`](../releases/rel-0.26.0-release-notes.md) |
@@ -144,10 +145,10 @@ Lookup by ID, type, status, component and owner, per `DOCUMENTATION.md` §17.
 | Status | Documents |
 |---|---|
 | active | REF-2026-0001, STD-2026-0000…0006, DEMO-2026-0001…0005, MAN-2026-0001…0003, SYS-2026-0001, ARCH-2026-0001, ARCH-2026-0002, TRBL-2026-0001, INC-2026-0003 |
-| draft | PROP-2026-0003, PROP-2026-0006, PROP-2026-0007, PLAN-2026-0008 |
+| draft | PROP-2026-0003, PROP-2026-0006, PROP-2026-0007 |
 | mitigated | INC-2026-0005 |
-| approved | ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005 |
-| completed | TEST-2026-0001…0015, RPT-2026-0001…0005, PLAN-2026-0001…0007, REL-0.21.0, REL-0.22.0, REL-0.23.0, REL-0.24.0, REL-0.26.0, REL-0.27.0, REL-0.27.1 |
+| approved | ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, PLAN-2026-0008 |
+| completed | TEST-2026-0001…0015, RPT-2026-0001…0005, PLAN-2026-0001…0007, REL-0.21.0, REL-0.22.0, REL-0.23.0, REL-0.24.0, REL-0.26.0, REL-0.27.0, REL-0.27.1, REL-0.28.0 |
 | implemented | PROP-2026-0001, PROP-2026-0002, PROP-2026-0004, PROP-2026-0005, PROP-2026-0008 |
 | resolved | INC-2026-0001, INC-2026-0002, INC-2026-0004 |
 
@@ -197,3 +198,4 @@ Lookup by ID, type, status, component and owner, per `DOCUMENTATION.md` §17.
 | 13 | 2026-11-17 | Olivier, Claude | Added PLAN-2026-0007, INC-2026-0004 (0.27.1); next IDs advanced |
 | 14 | 2026-11-17 | Olivier, Claude | Added REL-0.27.1 |
 | 15 | 2026-11-29 | Olivier, Claude | Added draft PLAN-2026-0008 and INC-2026-0005 (mitigated, fixed on branch capyler-g01b); next `PLAN` advanced to 0009, `INC` to 0006 |
+| 16 | 2026-12-10 | Olivier, Claude | PLAN-2026-0008 approved; added REL-0.28.0 |

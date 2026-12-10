@@ -6,7 +6,7 @@ status: approved
 
 created_date: 2026-11-29
 last_updated: 2026-12-10
-document_revision: 2
+document_revision: 3
 
 authors:
   - Olivier
@@ -262,14 +262,14 @@ The measuring harness is a throwaway test that is not committed, as the consumer
 | W-01 | label on a recovered E0001 (`stopped_label`) | `rust/src/orchestrator/features/make_parser.rs`, `rust/tests/diagnostics.rs` | DONE (3bfbaa6) |
 | W-02 | positioned lexer refusal, `plain` for every other entry point | `rust/src/orchestrator/features/make_lexer.rs`, `rust/src/capy.rs` | DONE (7b5feb9) |
 | W-03 | record the end-of-statement rejection (`LazyExp::Newline`) | `rust/src/orchestrator/features/make_parser.rs` | DONE (7b5feb9) |
-| W-04 | CHANGELOG `[Unreleased]` and `docs/diagnostics.md` for L1 and P3 | `CHANGELOG.md`, `docs/diagnostics.md` | DONE (7b5feb9); label entry missing, to add in B |
+| W-04 | CHANGELOG `[Unreleased]` and `docs/diagnostics.md` for L1 and P3 | `CHANGELOG.md`, `docs/diagnostics.md` | DONE (7b5feb9); label entry added in B (`217e56e`) |
 | W-05 | incident for the R14 defect | `INC-2026-0005` | DONE (this commit) |
 | W-06 | P2 findings 1 to 3 (read-only), then revise this plan with a chosen approach | this plan | NOT STARTED, needs approval |
 | W-07 | P2 code and tests | `make_parser.rs`, `rust/tests/diagnostics.rs` | NOT STARTED |
-| W-08 | R7 measurement | harness not committed; result in the release document | NOT STARTED |
-| W-09 | docs: `docs/diagnostics.md` (label, one-message rule if P2 lands), `docs/whats-new.md`, `CHANGELOG.md` | `docs/**`, `CHANGELOG.md` | NOT STARTED |
-| W-10 | gates (`cargo test --workspace`, clippy as the repository runs it, goldens, `mkdocs build --strict` if installed) | — | NOT STARTED |
-| W-11 | version (commit B), release document (commit R) | `rust/Cargo.toml`, six member pins, `rust/Cargo.lock`, `CHANGELOG.md`, `program_docs/**` | NOT STARTED, see REL-0.28.0 |
+| W-08 | R7 measurement | harness not committed; result in the release document | NOT DONE: R7 belongs to P2 (not built); the corpus and harness are the consumer's and not in this repository (REL-0.28.0, Measured Results) |
+| W-09 | docs: `docs/diagnostics.md` (label, one-message rule if P2 lands), `docs/whats-new.md`, `CHANGELOG.md` | `docs/**`, `CHANGELOG.md` | DONE for the built parts (`217e56e`); one-message rule waits for P2 |
+| W-10 | gates (`cargo test --workspace`, clippy as the repository runs it, goldens, `mkdocs build --strict` if installed) | — | DONE: all exit 0, 189 passed 0 failed (REL-0.28.0, Tests) |
+| W-11 | version (commit B), release document (commit R) | `rust/Cargo.toml`, six member pins, `rust/Cargo.lock`, `CHANGELOG.md`, `program_docs/**` | DONE: B `217e56e`, R the commit carrying REL-0.28.0; tag pending (owner) |
 
 ## Project Facts
 
@@ -321,3 +321,4 @@ built, is its own commit.
 |---|---|---|---|
 | 1 | 2026-11-29 | Olivier, Claude | Draft for the owner's approval; documents 3bfbaa6 and 7b5feb9 after the fact and proposes P2 |
 | 2 | 2026-12-10 | Claude | Approved by the owner ("use recommendations", capylar-go DD-166); release 0.28.0 as recommended. |
+| 3 | 2026-12-10 | Claude | W-04, W-08 to W-11 status recorded after release 0.28.0 |

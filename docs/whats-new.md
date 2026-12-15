@@ -4,6 +4,14 @@ title: What's new — engine primitives shipped in this release
 
 # What's new
 
+## 0.29.0 — a parse remembers what each shape matched
+
+**Changed.** The matcher keeps, for one parse, the outcome of each shape at each token position
+(a packrat memo), so a call nested in argument position is no longer parsed again by every
+alternative that reaches it. With the capylar-go grammar a program with calls nested six deep
+went from 18 s to 0.02 s. Trees, diagnostics and `Library::run` results are unchanged, and so
+are the CLI and the C API.
+
 ## 0.28.0 — an E0001 names the token that did not fit
 
 **Added.** A recovered `E0001` has label 0 on the token that did not fit; the primary span is

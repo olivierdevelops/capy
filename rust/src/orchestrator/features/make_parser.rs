@@ -13,6 +13,8 @@ use crate::domain::token::{Token, TokenKind};
 use crate::gofmt;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::hash::{BuildHasherDefault, Hasher};
+use std::rc::Rc;
 use std::sync::Arc;
 
 /// Port of `MakeParser(...).Parse`.
@@ -120,6 +122,10 @@ fn parse_impl(
         src_lines: split_source_lines(src),
         seq_depth: 0,
         undo: Vec::new(),
+        memo: Memo::default(),
+        memo_on: memo_enabled(),
+        bound_hits: 0,
+        depth_peak: None,
     };
     let block = pp.parse_program(false, "")?;
     Ok((block, pp.diagnostics))
@@ -478,6 +484,163 @@ struct OuterP {
     seq_depth: usize,
     /// Original tokens overwritten by punctuation splits, oldest first (PROP-2026-0007 E8).
     undo: Vec<(usize, Token)>,
+    /// What `try_match` already found at a token position, for this parse only; see [`Memo`].
+    memo: Memo,
+    /// Whether `try_match` uses `memo` (always, except in the tests that compare both ways).
+    memo_on: bool,
+    /// How many times a nesting bound was met (the capture bound or the expression bound).
+    /// A match that met one depends on its exact `depth`, so it is remembered for that depth only.
+    bound_hits: u64,
+    /// The deepest `depth` the capture bound was checked at since the innermost open
+    /// `try_match` began; `None` when it was not checked. Tells how deep a remembered
+    /// match may be reused (`MemoEntry::reach`).
+    depth_peak: Option<usize>,
+}
+
+/// Packrat memo (capylar-go REF-2026-0164 option A): the outcome of `try_match` for
+/// one shape at one token position, so ordered choice tries each shape once per
+/// position instead of once per path that reaches it.
+///
+/// ```text
+///  f( g( h(a) ) )        without: k alternatives × d levels → about k^d tries of h
+///                        with:    h at the position of `h` is tried once; every
+///                                 later path replays (outcome, end, expectations)
+/// ```
+///
+/// A match depends on the shape, the tokens from its position on, and `depth` (the
+/// capture bound); nothing else it reads changes within one parse (`seq_depth`,
+/// `leading`, `recover` are read only by `parse_stmt`/`parse_program`, which a match
+/// never calls; the expression parser's own counters are zero whenever a match
+/// starts, since it never calls back into this matcher). It writes the furthest-failure
+/// record (R14), the punctuation splits (`undo`) and `depth_err`. So:
+///
+/// - the key is (shape, position); `reach` says how much deeper the match looked, so
+///   a reuse is allowed only where it cannot meet the bound;
+/// - a position is used only while its tokens are the lexer's (no split at or after it
+///   is in force), and a success records the splits it left so a reuse leaves the same
+///   tokens and the same undo entries;
+/// - every expectation the match noted is kept as a [`Notes`] summary and replayed
+///   into the furthest record, so a reused failure or success contributes exactly what
+///   the first attempt did, and diagnostics stay byte-identical (R7);
+/// - a match that met a nesting bound is remembered for its exact `depth` only, with the
+///   first bound error it met, which a reuse gives to `depth_err` as the first attempt did
+///   (the first one of a statement is kept). Without this, input nested past the bound
+///   would be exponential again in every match that encloses the bound.
+#[derive(Default)]
+struct Memo {
+    /// Key: (shape address, token position, depth). The depth is [`ANY_DEPTH`] for a match
+    /// that met no bound (it holds wherever `reach` allows), else the depth it ran at.
+    map: HashMap<(usize, usize, usize), Rc<MemoEntry>, BuildHasherDefault<MemoHasher>>,
+    /// The `try_match` calls being recorded, innermost last.
+    open: Vec<Recording>,
+}
+
+/// The depth part of a key for a match that met no nesting bound.
+const ANY_DEPTH: usize = usize::MAX;
+
+/// One remembered `try_match`.
+struct MemoEntry {
+    /// `depth_peak - depth` of the first attempt; `None` when the bound was not checked.
+    reach: Option<usize>,
+    /// The first nesting-bound error the attempt met (it then holds for its depth only).
+    bound_err: Option<CapyError>,
+    /// What the attempt noted in the furthest record, summarised.
+    notes: Option<Notes>,
+    /// `None`: the shape did not match.
+    matched: Option<MemoMatch>,
+}
+
+struct MemoMatch {
+    call: FuncCall,
+    end: usize,
+    /// The undo entries the match left (index, token before the split), in order.
+    undo: Vec<(usize, Token)>,
+    /// The tokens those indices held when the match ended.
+    after: Vec<(usize, Token)>,
+}
+
+/// The effect of a run of `note_lazy` calls on any furthest record. Only the notes
+/// at the largest position matter: a smaller one is either discarded or replaced by
+/// the first note at the largest. So the run is that position, the expectations
+/// noted there in order, and the context of the first of them, kept without the
+/// frames below the recording (they belong to whoever replays it).
+#[derive(Clone)]
+struct Notes {
+    index: usize,
+    lazy: Vec<LazyExp>,
+    ctx: Vec<LiteFrame>,
+}
+
+/// A `try_match` being recorded: the context depth it began at, what it noted, and the
+/// first nesting-bound error met inside it.
+struct Recording {
+    base: usize,
+    notes: Option<Notes>,
+    bound_err: Option<CapyError>,
+}
+
+impl Recording {
+    /// Fold notes at `index` (context `outer[self.base..] ++ inner`) into this recording.
+    fn take(&mut self, index: usize, lazy: &[LazyExp], outer: &[LiteFrame], inner: &[LiteFrame]) {
+        let ctx = || {
+            let mut c = outer[self.base.min(outer.len())..].to_vec();
+            c.extend_from_slice(inner);
+            c
+        };
+        match &mut self.notes {
+            None => self.notes = Some(Notes { index, lazy: lazy.to_vec(), ctx: ctx() }),
+            Some(n) => match index.cmp(&n.index) {
+                std::cmp::Ordering::Greater => {
+                    let c = ctx();
+                    n.index = index;
+                    n.lazy.clear();
+                    n.lazy.extend_from_slice(lazy);
+                    n.ctx = c;
+                }
+                std::cmp::Ordering::Equal => n.lazy.extend_from_slice(lazy),
+                std::cmp::Ordering::Less => {}
+            },
+        }
+    }
+}
+
+/// A multiplicative hash for the (shape address, position) key; the default SipHash
+/// is a measurable share of a lookup.
+#[derive(Default, Clone, Copy)]
+struct MemoHasher(u64);
+
+impl Hasher for MemoHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        for b in bytes {
+            self.write_u64(u64::from(*b));
+        }
+    }
+    fn write_u64(&mut self, n: u64) {
+        self.0 = (self.0.rotate_left(5) ^ n).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+    fn write_usize(&mut self, n: usize) {
+        self.write_u64(n as u64);
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Tests only: parse without the memo, to compare both ways.
+    static MEMO_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn memo_enabled() -> bool {
+    #[cfg(test)]
+    {
+        !MEMO_OFF.with(|c| c.get())
+    }
+    #[cfg(not(test))]
+    {
+        true
+    }
 }
 
 /// See [`OuterP::mark`].
@@ -515,6 +678,17 @@ impl TokReader for OuterP {
     }
     fn restore(&mut self, s: usize) {
         self.pos = s;
+    }
+}
+
+impl Memo {
+    /// Drop every remembered match (a top-level statement is done).
+    fn forget(&mut self) {
+        if self.map.capacity() > 4096 {
+            self.map = HashMap::default();
+        } else {
+            self.map.clear();
+        }
     }
 }
 
@@ -611,7 +785,13 @@ impl OuterP {
             // plus an error node and parsing continues. Without it the error
             // propagates exactly as before, so `Library::run` is unchanged (R24).
             let before = self.pos;
-            match self.parse_stmt() {
+            let parsed = self.parse_stmt();
+            if !in_block {
+                // Nothing before a finished top-level statement is read again, so the
+                // memo holds one top-level statement at most.
+                self.memo.forget();
+            }
+            match parsed {
                 Ok(st) => stmts.push(st),
                 Err(e) if self.recover => {
                     let report = self.should_report(before);
@@ -1292,6 +1472,9 @@ impl OuterP {
 
     fn note_lazy(&mut self, le: LazyExp) {
         let at = self.pos;
+        if let Some(r) = self.memo.open.last_mut() {
+            r.take(at, std::slice::from_ref(&le), &self.ctx_stack, &[]);
+        }
         match at.cmp(&self.furthest.index) {
             std::cmp::Ordering::Greater => {
                 self.furthest.index = at;
@@ -1340,8 +1523,116 @@ impl OuterP {
         }
     }
 
-    /// Port of `tryMatch`.
+    /// A nesting bound was met (PLAN-2026-0004, INC-2026-0002): keep the statement's first
+    /// such error in `depth_err`, and the recording's first for the memo.
+    fn note_bound(&mut self, err: &CapyError) {
+        self.bound_hits += 1;
+        if let Some(r) = self.memo.open.last_mut() {
+            if r.bound_err.is_none() {
+                r.bound_err = Some(err.clone());
+            }
+        }
+        if self.depth_err.is_none() {
+            self.depth_err = Some(err.clone());
+        }
+    }
+
+    /// Port of `tryMatch`, through the memo (see [`Memo`]).
     fn try_match(&mut self, f: &Arc<FuncDef>) -> Result<FuncCall, CapyError> {
+        let start = self.pos;
+        // A split in force at or after `start` means the tokens there are not the
+        // lexer's, and what was remembered at `start` does not apply.
+        if !self.memo_on || self.undo.iter().any(|(i, _)| *i >= start) {
+            return self.try_match_fresh(f);
+        }
+        let shape = Arc::as_ptr(f) as usize;
+        if let Some(e) = self.memo.map.get(&(shape, start, ANY_DEPTH)).cloned() {
+            if e.reach.map_or(true, |r| self.depth + r < MAX_PARSE_DEPTH) {
+                return self.replay(&e);
+            }
+        }
+        if let Some(e) = self.memo.map.get(&(shape, start, self.depth)).cloned() {
+            return self.replay(&e);
+        }
+        let hits = self.bound_hits;
+        let outer_peak = self.depth_peak.take();
+        let undo_len = self.undo.len();
+        self.memo.open.push(Recording { base: self.ctx_stack.len(), notes: None, bound_err: None });
+        let out = self.try_match_fresh(f);
+        let rec = self.memo.open.pop().expect("pushed above");
+        let reach = self.depth_peak.map(|p| p - self.depth);
+        self.depth_peak = outer_peak.max(self.depth_peak);
+        if let Some(parent) = self.memo.open.last_mut() {
+            if let Some(n) = &rec.notes {
+                parent.take(n.index, &n.lazy, &self.ctx_stack, &n.ctx);
+            }
+            if parent.bound_err.is_none() {
+                parent.bound_err.clone_from(&rec.bound_err);
+            }
+        }
+        let depth = if self.bound_hits == hits { ANY_DEPTH } else { self.depth };
+        let matched = out.as_ref().ok().map(|call| {
+            let undo = self.undo[undo_len..].to_vec();
+            let after = undo.iter().map(|(i, _)| (*i, self.toks[*i].clone())).collect();
+            MemoMatch { call: call.clone(), end: self.pos, undo, after }
+        });
+        let entry = MemoEntry { reach, bound_err: rec.bound_err, notes: rec.notes, matched };
+        self.memo.map.insert((shape, start, depth), Rc::new(entry));
+        out
+    }
+
+    /// A remembered `try_match`, applied as if it had run here: the same notes in the
+    /// furthest record (and in the recording that encloses this call), the same
+    /// splits and undo entries, the same end position and tree.
+    fn replay(&mut self, e: &MemoEntry) -> Result<FuncCall, CapyError> {
+        if let Some(b) = &e.bound_err {
+            self.note_bound(b);
+        }
+        if let Some(r) = e.reach {
+            let reached = self.depth + r;
+            self.depth_peak = Some(self.depth_peak.map_or(reached, |p| p.max(reached)));
+        }
+        if let Some(n) = &e.notes {
+            let full = || {
+                let mut c = self.ctx_stack.clone();
+                c.extend_from_slice(&n.ctx);
+                c
+            };
+            match n.index.cmp(&self.furthest.index) {
+                std::cmp::Ordering::Greater => {
+                    let c = full();
+                    self.furthest.index = n.index;
+                    self.furthest.lazy.clear();
+                    self.furthest.lazy.extend_from_slice(&n.lazy);
+                    self.furthest.ctx = c;
+                }
+                std::cmp::Ordering::Equal => {
+                    self.furthest.lazy.extend_from_slice(&n.lazy);
+                    if self.furthest.ctx.is_empty() {
+                        self.furthest.ctx = full();
+                    }
+                }
+                std::cmp::Ordering::Less => {}
+            }
+            if let Some(parent) = self.memo.open.last_mut() {
+                parent.take(n.index, &n.lazy, &self.ctx_stack, &n.ctx);
+            }
+        }
+        match &e.matched {
+            // Every caller rewinds on failure and discards the text.
+            None => Err(CapyError::msg("")),
+            Some(m) => {
+                self.undo.extend(m.undo.iter().cloned());
+                for (i, t) in &m.after {
+                    self.toks[*i] = t.clone();
+                }
+                self.pos = m.end;
+                Ok(m.call.clone())
+            }
+        }
+    }
+
+    fn try_match_fresh(&mut self, f: &Arc<FuncDef>) -> Result<FuncCall, CapyError> {
         // PLAN-2026-0001 R2/R4 — where this shape's match begins. Previously the
         // FuncCall built at the end of this function was stamped
         // `line: 0, col: 0`, which is what made every nested node unlocatable.
@@ -1454,6 +1745,7 @@ impl OuterP {
     fn capture_func_type(&mut self, el: &PatternElement) -> Result<CaptureValue, CapyError> {
         // R0 — bound the descent. Without this, deeply nested input aborts the
         // process rather than returning an error.
+        self.depth_peak = Some(self.depth_peak.map_or(self.depth, |p| p.max(self.depth)));
         if self.depth >= MAX_PARSE_DEPTH {
             let t = self.peek();
             let err = CapyError::new(
@@ -1466,9 +1758,7 @@ the source nests further than the parser will follow",
                 ),
             );
             // Keep the first (innermost-reached) one for this statement.
-            if self.depth_err.is_none() {
-                self.depth_err = Some(err.clone());
-            }
+            self.note_bound(&err);
             return Err(err);
         }
         self.depth += 1;
@@ -1811,9 +2101,7 @@ the source nests further than the parser will follow",
             Ok(x) => x,
             Err(e) => {
                 if let Some(de) = take_depth_error() {
-                    if self.depth_err.is_none() {
-                        self.depth_err = Some(de);
-                    }
+                    self.note_bound(&de);
                 }
                 return Err(e);
             }
@@ -2363,5 +2651,263 @@ fn opening_of(close: &str) -> &str {
         "]" => "[",
         "}" => "{",
         other => other,
+    }
+}
+
+/// The packrat memo (see [`Memo`]) must not change anything a parse returns: the
+/// tree, every diagnostic (R7) and what `run` prints or refuses. Each test parses
+/// the same text with the memo and without it and requires equal results.
+#[cfg(test)]
+mod memo_tests {
+    use super::MEMO_OFF;
+    use crate::capy::Library;
+    use std::path::{Path, PathBuf};
+
+    /// Everything a caller can observe of one text: the recovered tree and its
+    /// diagnostics (`Library::parse`), and the first-error path (`Library::run`).
+    fn observe(lib: &Library, src: &str, memo: bool) -> String {
+        MEMO_OFF.with(|c| c.set(!memo));
+        let parsed = lib.parse(src);
+        let ran = lib.run(src);
+        MEMO_OFF.with(|c| c.set(false));
+        format!("{:#?}\n{:#?}\n{:?}", parsed.tree, parsed.diagnostics, ran)
+    }
+
+    fn same_both_ways(lib: &Library, src: &str, what: &str) {
+        let with = observe(lib, src, true);
+        let without = observe(lib, src, false);
+        assert!(with == without, "{what}: the memo changed the result\n--- without\n{without}\n--- with\n{with}");
+    }
+
+    /// The text, then broken copies of it: each of up to 12 lines removed, and the
+    /// text cut at seven points. Broken text is where the furthest-failure record
+    /// decides the message, so it is what a replayed expectation must get right.
+    fn variants(src: &str) -> Vec<String> {
+        let mut out = vec![src.to_string()];
+        let lines: Vec<&str> = src.lines().collect();
+        let step = (lines.len() / 12).max(1);
+        for i in (0..lines.len()).step_by(step) {
+            let mut v: Vec<&str> = lines.clone();
+            v.remove(i);
+            out.push(v.join("\n") + "\n");
+        }
+        for k in 1..8 {
+            let mut cut = src.len() * k / 8;
+            while !src.is_char_boundary(cut) {
+                cut -= 1;
+            }
+            out.push(src[..cut].to_string());
+        }
+        out
+    }
+
+    fn samples_root() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("samples")
+    }
+
+    /// Every sample library and script of the corpus, whole and broken.
+    #[test]
+    fn samples_parse_the_same_with_and_without_the_memo() {
+        let mut dirs: Vec<PathBuf> = std::fs::read_dir(samples_root())
+            .expect("samples")
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.join("lib.capy").is_file())
+            .collect();
+        dirs.sort();
+        let mut checked = 0usize;
+        for dir in dirs {
+            let Ok(lib) = Library::from_file(dir.join("lib.capy").to_str().expect("utf-8 path")) else { continue };
+            let mut scripts: Vec<PathBuf> = std::fs::read_dir(&dir)
+                .expect("sample dir")
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.extension().is_some_and(|x| x == "capy") && p.file_name().is_some_and(|n| n != "lib.capy"))
+                .collect();
+            scripts.sort();
+            for s in scripts {
+                let src = std::fs::read_to_string(&s).expect("script");
+                for (i, v) in variants(&src).iter().enumerate() {
+                    same_both_ways(&lib, v, &format!("{} variant {i}", s.display()));
+                    checked += 1;
+                }
+            }
+        }
+        assert!(checked > 500, "the corpus must be walked: {checked} texts");
+    }
+
+    /// A grammar where an argument may be read four ways, three of which start with
+    /// the same call, and where every level of a call spends twelve levels of the
+    /// capture bound (`a1` … `a10`). So the same call is reached at the same position
+    /// at different depths, and nesting reaches the bound (64) at about five levels.
+    const NEST_LIB: &str = r#"
+extension txt
+
+function ret
+    arg literal "return"
+    arg capture value operand
+    write `${value}`
+end
+
+function operand
+    bare
+    arg capture v plus | via | call | name
+    write `${v}`
+end
+
+function plus
+    bare
+    arg capture a call
+    arg literal "+"
+    arg capture b name
+    write `${a}+${b}`
+end
+
+function via
+    bare
+    arg capture a wrapc
+    arg literal "!"
+    write `${a}!`
+end
+
+function wrapc
+    bare
+    arg capture c call
+    write `${c}`
+end
+
+function call
+    bare
+    arg capture fname ident
+    arg literal "("
+    arg capture args a1* sep "," join ", "
+    arg literal ")"
+    write `${fname}(${args})`
+end
+
+function a1
+    bare
+    arg capture x a2
+    write `${x}`
+end
+
+function a2
+    bare
+    arg capture x a3
+    write `${x}`
+end
+
+function a3
+    bare
+    arg capture x a4
+    write `${x}`
+end
+
+function a4
+    bare
+    arg capture x a5
+    write `${x}`
+end
+
+function a5
+    bare
+    arg capture x a6
+    write `${x}`
+end
+
+function a6
+    bare
+    arg capture x a7
+    write `${x}`
+end
+
+function a7
+    bare
+    arg capture x a8
+    write `${x}`
+end
+
+function a8
+    bare
+    arg capture x a9
+    write `${x}`
+end
+
+function a9
+    bare
+    arg capture x a10
+    write `${x}`
+end
+
+function a10
+    bare
+    arg capture x operand
+    write `${x}`
+end
+
+function name
+    bare
+    arg capture id ident
+    write `${id}`
+end
+"#;
+
+    fn nest(d: usize, leaf: &str, suffix: &str) -> String {
+        let mut s = leaf.to_string();
+        for i in 0..d {
+            s = if i % 2 == 0 { format!("f({s}){suffix}") } else { format!("g(b, {s})") };
+        }
+        s
+    }
+
+    /// Nested calls across the capture bound: valid, with a suffix only some
+    /// alternatives take, and broken (a bracket missing, a stray token). Each
+    /// result, the E0003 of the bound included, is the same with the memo.
+    #[test]
+    fn nested_calls_parse_the_same_with_and_without_the_memo() {
+        let lib = Library::new(NEST_LIB).expect("library compiles");
+        for d in 0..=7 {
+            for suffix in ["", " + y", "!"] {
+                let e = nest(d, "x", suffix);
+                let texts = [
+                    format!("return {e}\n"),
+                    format!("return {e}\nreturn {e}\n"),
+                    format!("return {}\n", &e[..e.len().saturating_sub(1)]),
+                    format!("return {e} z\n"),
+                    format!("return {e} +\nreturn x\n"),
+                    format!("return {}\n", e.replacen('(', "(,", 1)),
+                ];
+                for t in texts {
+                    same_both_ways(&lib, &t, &format!("depth {d}: {t:?}"));
+                }
+            }
+        }
+    }
+
+    /// The point of the memo: nesting costs a constant per level. Without it this
+    /// text takes about 3^40 attempts (3^12 for the clean one); with it, both parse
+    /// at once, the deep one past the capture bound included.
+    #[test]
+    fn deep_nesting_is_linear_with_the_memo() {
+        let lib = Library::new(&NEST_LIB.replace("a1* sep", "operand* sep")).expect("library compiles");
+        let r = lib.parse(&format!("return {}\n", nest(40, "x", " + y")));
+        assert!(r.diagnostics.iter().all(|d| d.code == "E0003"), "{:?}", r.diagnostics);
+        let r = lib.parse(&format!("return {}\n", nest(12, "x", " + y")));
+        assert!(r.is_clean(), "{:?}", r.diagnostics);
+    }
+
+    /// Punctuation splits: `><` and `</` arrive as one token and a literal takes a
+    /// prefix of it. A remembered match must leave the same tokens and undo entries.
+    #[test]
+    fn split_punctuation_parses_the_same_with_and_without_the_memo() {
+        let lib = Library::from_file(samples_root().join("angle-bracket-html").join("lib.capy").to_str().expect("utf-8"))
+            .expect("library loads");
+        for t in [
+            "<div class=\"a\"><p>\"x\"</p><b>\"y\"</b></div>\n",
+            "<div class=\"a\"><p>\"x\"</b></div>\n",
+            "<p><b>\"y\"</b><b>\"z\"</b></p>\n",
+            "<p><b>\"y\"</p></b>\n",
+            "<p>\"a\"<p>\"b\"\n",
+        ] {
+            same_both_ways(&lib, t, t);
+        }
     }
 }

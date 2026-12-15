@@ -8,6 +8,8 @@ may break between minor versions**.
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-15
+
 ### Changed
 
 - The matcher remembers, for one parse, what each shape gave at each token position

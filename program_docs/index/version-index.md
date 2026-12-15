@@ -60,6 +60,7 @@ Lookup by software version, per `DOCUMENTATION.md` §17.
 
 | Version | Tag | Release Document | Plan | Validation | Demo | Status |
 |---|---|---|---|---|---|---|
+| 0.29.0 | `v0.29.0` | REL-0.29.0 | — | — | — | code revision `94ece2d`; tag pending (not pushed) |
 | 0.28.0 | `v0.28.0` | REL-0.28.0 | PLAN-2026-0008 | — | — | code revision `217e56e`; tag pending (not pushed) |
 | 0.27.1 | `v0.27.1` | REL-0.27.1 | PLAN-2026-0007 | — | — | code revision `46dcf90`; tag pending (not pushed) |
 | 0.27.0 | `v0.27.0` | REL-0.27.0 | PLAN-2026-0006 | — | — | code revision `8b351af`; tag pending (not pushed) |
@@ -87,3 +88,4 @@ Lookup by software version, per `DOCUMENTATION.md` §17.
 | 4 | 2026-10-13 | Olivier, Claude | Added 0.26.0 (and 0.25.0, which had no release document) |
 | 5 | 2026-11-17 | Olivier, Claude | Added 0.27.1 |
 | 6 | 2026-12-10 | Olivier, Claude | Added 0.28.0 |
+| 7 | 2026-12-15 | Olivier, Claude | Added 0.29.0 |

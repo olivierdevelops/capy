@@ -8,6 +8,16 @@ may break between minor versions**.
 
 ## [Unreleased]
 
+### Changed
+
+- The matcher remembers, for one parse, what each shape gave at each token position
+  (packrat memo, `make_parser.rs` `Memo`): ordered choice no longer re-parses the same
+  shape at the same position once per path that reaches it, so calls nested in argument
+  position cost a constant per level instead of a factor (about ×8 per level with the
+  capylar-go grammar). Trees, diagnostics and `Library::run`'s errors are unchanged
+  (R7): a remembered match replays its splits and its expectations into the
+  furthest-failure record; a match that met a nesting bound is not remembered.
+
 ## [0.28.0] — 2026-12-10
 
 ### Added

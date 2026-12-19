@@ -16,10 +16,12 @@ may break between minor versions**.
   (`make_lexer.rs` `read_number` takes `(e|E) [+|-] digits` after the digits and the optional
   fraction, only when a digit follows, so `1.e`, `2else` and `a.e1` read as before). A literal with
   an exponent is a float (`is_int:false`), with or without a dot; its value is the nearest `f64`
-  Rust reads from the text. A literal whose value is not finite (`1e999`) is refused as
-  `bad number "1e999"` (`value_parser.rs` `number_literal`; the line fast path leaves it to
-  the value parser); the engine never gives an infinity to its host. This also refuses an
-  integer literal of more than 308 digits, which used to become an infinity.
+  Rust reads from the text. A literal beyond the `f64` range (`1e999`) is a float node holding an
+  infinity (an integer literal of more than 308 digits always was one); the engine does not refuse
+  it, the host does. The AST JSON, which cannot write an infinity, writes it as the number `1e999`
+  (`-1e999` when negative; `gojson::with_infinity_as_range`), a valid JSON number every reader finds
+  out of range, so the tree stays valid JSON. Outside the AST writer an infinity is written as before.
+  `fast_path.rs` leaves such a literal to the value parser.
 
 ## [0.29.0] — 2026-12-15
 

@@ -8,8 +8,8 @@ title: What's new — engine primitives shipped in this release
 
 **Added.** `1e21`, `1E21`, `1.0e-12` and `1.5E+3` are one number token and a float, read as the
 nearest `f64`. The exponent is taken only when a digit follows `e` (and the optional sign), so
-`1.e`, `2else` and `a.e1` are read as before. A literal that is not finite (`1e999`) is refused
-with `bad number "1e999"` instead of becoming an infinity.
+`1.e`, `2else` and `a.e1` are read as before. A literal beyond the float range (`1e999`) is a float node holding an infinity; the
+AST JSON writes it as the out-of-range number `1e999` for the host to refuse.
 
 ## 0.29.0 — a parse remembers what each shape matched
 

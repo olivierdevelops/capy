@@ -227,16 +227,16 @@ pub fn parse_unary<R: TokReader + ?Sized>(
 /// A number literal from its source text, sign included. Go tries ParseInt first; ANY error
 /// (syntax or range) falls through to ParseFloat, so an i64-overflowing literal becomes a float.
 /// A literal with an exponent (`1e21`, `1.5E+3`) is always a float (ADR-0048): `i64` parsing
-/// refuses it, so it reaches the float parse as it is. A float whose value is not finite
-/// (`1e999`) is refused as `bad number "1e999"`, the way an unreadable literal already is:
-/// the engine never gives an infinity to its host.
+/// refuses it, so it reaches the float parse as it is. A literal beyond the f64 range (`1e999`) is a
+/// float node holding an infinity, as an integer literal of more than 308 digits always was; the
+/// engine does not decide what the host does with it (the AST JSON writes it as `1e999` / `-1e999`).
 fn number_literal(text: &str) -> Result<Expr, CapyError> {
     if let Ok(i) = text.parse::<i64>() {
         return Ok(Expr::Number(NumberLit { is_int: true, i, f: 0.0 }));
     }
     match text.parse::<f64>() {
-        Ok(f) if f.is_finite() => Ok(Expr::Number(NumberLit { is_int: false, i: 0, f })),
-        _ => Err(CapyError::msg(format!("bad number {}", gofmt::quote(text)))),
+        Ok(f) => Ok(Expr::Number(NumberLit { is_int: false, i: 0, f })),
+        Err(_) => Err(CapyError::msg(format!("bad number {}", gofmt::quote(text)))),
     }
 }
 

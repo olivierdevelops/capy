@@ -52,12 +52,30 @@ pub fn marshal_string(s: &str) -> String {
     out
 }
 
+thread_local! {
+    /// While set (`with_infinity_as_range`), an infinity is written as the number `1e999` / `-1e999`, a valid
+    /// JSON number that every reader finds out of range, instead of the empty text Go's helpers yield.
+    static INFINITY_AS_RANGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with infinities written as out-of-range JSON numbers (the AST writer: a float literal such as
+/// `1e999` holds an infinity, and the host must be able to read the tree and refuse it).
+pub fn with_infinity_as_range<T>(f: impl FnOnce() -> T) -> T {
+    let before = INFINITY_AS_RANGE.with(|c| c.replace(true));
+    let out = f();
+    INFINITY_AS_RANGE.with(|c| c.set(before));
+    out
+}
+
 /// Port of Go's JSON float encoding (`encoding/json`'s `floatEncoder`).
 ///
 /// Deliberately different from [`crate::gofmt::format_float_g`]: JSON uses 'f'
 /// format unless the magnitude is `< 1e-6` or `>= 1e21`, then 'e' — and then
 /// strips a leading zero from a two-digit negative exponent (`e-09` → `e-9`).
 pub fn marshal_float(f: f64) -> String {
+    if f.is_infinite() && INFINITY_AS_RANGE.with(|c| c.get()) {
+        return if f < 0.0 { "-1e999" } else { "1e999" }.to_string();
+    }
     if f.is_nan() || f.is_infinite() {
         // Go returns an UnsupportedValueError; the helpers ignore marshal
         // errors and yield the empty string for the whole value.

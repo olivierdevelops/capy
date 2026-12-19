@@ -56,11 +56,21 @@ fn an_exponent_literal_is_a_float_read_as_rust_reads_it() {
 }
 
 #[test]
-fn a_literal_that_is_not_finite_is_refused() {
-    for src in ["1e999", "-1e999", "1.0E+400"] {
-        let e = parse(src).expect_err(src);
-        assert!(e.contains("bad number"), "{src}: {e}");
-    }
+fn a_literal_beyond_the_float_range_is_a_float_node_the_host_decides() {
+    assert_eq!(float_of("1e999"), f64::INFINITY);
+    assert_eq!(float_of("-1e999"), f64::NEG_INFINITY);
+    assert_eq!(float_of("1.0E+400"), f64::INFINITY);
+}
+
+#[test]
+fn the_ast_json_writes_such_a_literal_as_a_number_out_of_range() {
+    use capy_core::gojson::with_infinity_as_range;
+    use capy_core::domain::val::Val;
+    let v = Val::Float(f64::INFINITY);
+    assert_eq!(with_infinity_as_range(|| capy_core::gojson::marshal(&v)), "1e999");
+    assert_eq!(with_infinity_as_range(|| capy_core::gojson::marshal(&Val::Float(f64::NEG_INFINITY))), "-1e999");
+    // outside the AST writer an infinity is still the empty text Go's helpers give
+    assert_eq!(capy_core::gojson::marshal(&v), "");
 }
 
 #[test]

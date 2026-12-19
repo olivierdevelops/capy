@@ -249,7 +249,7 @@ pub fn to_json(r: &ParseResult) -> String {
 
 /// Compact JSON, optionally with the `expr` field.
 pub fn to_json_with(r: &ParseResult, include_expr: bool) -> String {
-    gojson::marshal(&parse_result_val_with(r, include_expr))
+    gojson::with_infinity_as_range(|| gojson::marshal(&parse_result_val_with(r, include_expr)))
 }
 
 /// Indented JSON, for a human reading `capy ast --json`.
@@ -259,5 +259,5 @@ pub fn to_json_pretty(r: &ParseResult) -> String {
 
 /// Indented JSON, optionally with the `expr` field.
 pub fn to_json_pretty_with(r: &ParseResult, include_expr: bool) -> String {
-    gojson::marshal_indent(&parse_result_val_with(r, include_expr), "", "  ")
+    gojson::with_infinity_as_range(|| gojson::marshal_indent(&parse_result_val_with(r, include_expr), "", "  "))
 }

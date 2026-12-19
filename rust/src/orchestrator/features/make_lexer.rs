@@ -602,6 +602,20 @@ pub(crate) fn read_number(s: &str) -> usize {
         }
         i += 1;
     }
+    // An exponent: `e` or `E`, an optional sign, then at least one digit (ADR-0048). Without a
+    // digit after it the `e` is not part of the number (`1.e`, `2else`, `1e+x` keep reading as before).
+    if i > 0 && i < b.len() && (b[i] == b'e' || b[i] == b'E') && b[..i].iter().any(|c| c.is_ascii_digit()) {
+        let mut j = i + 1;
+        if j < b.len() && (b[j] == b'+' || b[j] == b'-') {
+            j += 1;
+        }
+        if j < b.len() && b[j].is_ascii_digit() {
+            while j < b.len() && b[j].is_ascii_digit() {
+                j += 1;
+            }
+            i = j;
+        }
+    }
     i
 }
 

@@ -8,6 +8,19 @@ may break between minor versions**.
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-20
+
+### Added
+
+- A number literal may carry an exponent: `1e21`, `1E21`, `1.0e-12`, `1.5E+3`
+  (`make_lexer.rs` `read_number` takes `(e|E) [+|-] digits` after the digits and the optional
+  fraction, only when a digit follows, so `1.e`, `2else` and `a.e1` read as before). A literal with
+  an exponent is a float (`is_int:false`), with or without a dot; its value is the nearest `f64`
+  Rust reads from the text. A literal whose value is not finite (`1e999`) is refused as
+  `bad number "1e999"` (`value_parser.rs` `number_literal`; the line fast path leaves it to
+  the value parser); the engine never gives an infinity to its host. This also refuses an
+  integer literal of more than 308 digits, which used to become an infinity.
+
 ## [0.29.0] — 2026-12-15
 
 ### Changed

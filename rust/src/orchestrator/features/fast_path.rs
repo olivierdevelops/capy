@@ -341,7 +341,7 @@ fn match_ops(cf: &CompiledFn, line: &str, toks: &[STok], recs: &mut [Rec; MAXC])
                         let s = &line[t.start..t.end];
                         if let Ok(i) = s.parse::<i64>() {
                             Rec { kind: RecKind::Int(i), ts: ti, te: ti + 1, text: (t.start, t.end), direct_ok: canonical_int(s) }
-                        } else if let Ok(f) = s.parse::<f64>() {
+                        } else if let Some(f) = s.parse::<f64>().ok().filter(|f| f.is_finite()) {
                             Rec { kind: RecKind::Float(f), ts: ti, te: ti + 1, text: (t.start, t.end), direct_ok: false }
                         } else {
                             return Err(());

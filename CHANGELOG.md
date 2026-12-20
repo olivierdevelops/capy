@@ -8,6 +8,21 @@ may break between minor versions**.
 
 ## [Unreleased]
 
+## [0.30.0] — 2026-12-20
+
+### Added
+
+- A number literal may carry an exponent: `1e21`, `1E21`, `1.0e-12`, `1.5E+3`
+  (`make_lexer.rs` `read_number` takes `(e|E) [+|-] digits` after the digits and the optional
+  fraction, only when a digit follows, so `1.e`, `2else` and `a.e1` read as before). A literal with
+  an exponent is a float (`is_int:false`), with or without a dot; its value is the nearest `f64`
+  Rust reads from the text. A literal beyond the `f64` range (`1e999`) is a float node holding an
+  infinity (an integer literal of more than 308 digits always was one); the engine does not refuse
+  it, the host does. The AST JSON, which cannot write an infinity, writes it as the number `1e999`
+  (`-1e999` when negative; `gojson::with_infinity_as_range`), a valid JSON number every reader finds
+  out of range, so the tree stays valid JSON. Outside the AST writer an infinity is written as before.
+  `fast_path.rs` leaves such a literal to the value parser.
+
 ## [0.29.0] — 2026-12-15
 
 ### Changed

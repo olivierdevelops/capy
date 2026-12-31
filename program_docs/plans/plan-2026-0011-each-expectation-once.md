@@ -69,7 +69,7 @@ PROP-2026-0010 revision 1: G-01, G-02, R1-R4, UC-01, UC-02, C-01. Not owned: 0.3
 this repair in and correct the previous version its release document names, before its tag.**
 
 ## Live Status Summary
-Approved. Next: P2. Blockers: none for P2 to P4; P5 waits for a check of the results, then for Cavi's round. Target: 0.30.1.
+P2, P3 and P4 done (commit B `efaa683`; RPT-2026-0007). Next: the check of the results, then P5. Target: 0.30.1.
 A probe of C-01 (not committed, not released) gave the figures that TEST-2026-0018 calls known.
 
 ## Requirements and Use Cases
@@ -124,12 +124,12 @@ The probe builds made before this plan are recorded in TEST-2026-0018.
 ## Live Work Checklist
 | Task | Phase | Description | Req | Files | Status |
 |---|---|---|---|---|---|
-| TASK-001 | P2 | T-01 first, shown to fail on e9040d1 | R1 | rust/tests/expectation_growth.rs | NOT STARTED |
-| TASK-002 | P2 | C-01 | R1, R2 | rust/src/orchestrator/features/make_parser.rs | NOT STARTED |
-| TASK-003 | P2 | version 0.30.1, CHANGELOG, whats-new | R4 | F-03, F-04 | NOT STARTED |
-| TASK-004 | P3 | GATE-001, GATE-002, `capy check` on every `samples/*/lib.capy` | R3 | - | NOT STARTED |
-| TASK-005 | P3 | T-02, T-03, M1-M3; actuals; validation report | R2 | testing/, reports/ | NOT STARTED |
-| TASK-006 | P4 | demo, release document, indexes, INC-2026-0010 | R4 | program_docs/ | NOT STARTED |
+| TASK-001 | P2 | T-01 first, shown to fail on e9040d1 | R1 | rust/tests/expectation_growth.rs | DONE |
+| TASK-002 | P2 | C-01 | R1, R2 | rust/src/orchestrator/features/make_parser.rs | DONE |
+| TASK-003 | P2 | version 0.30.1, CHANGELOG, whats-new | R4 | F-03, F-04 | DONE |
+| TASK-004 | P3 | GATE-001, GATE-002, `capy check` on every `samples/*/lib.capy` | R3 | - | DONE |
+| TASK-005 | P3 | T-02, T-03, M1-M3; actuals; validation report | R2 | testing/, reports/ | DONE |
+| TASK-006 | P4 | demo, release document, indexes, INC-2026-0010 | R4 | program_docs/ | DONE |
 | TASK-007 | P5 | merge, archive twice, round, tag, push | R4 | - | NOT STARTED |
 
 ## File and Artifact Checklist
@@ -146,8 +146,8 @@ decisions. README, manuals, API, architecture: no change expected, decided and r
 ## Version, Release and Rollout Checklist
 | Item | Action | Status |
 |---|---|---|
-| Version | rust/Cargo.toml, six member crates' dependency, Cargo.lock | NOT STARTED |
-| Release notes | releases/rel-0.30.1-release-notes.md | NOT STARTED |
+| Version | rust/Cargo.toml, six member crates' dependency, Cargo.lock | DONE |
+| Release notes | releases/rel-0.30.1-release-notes.md | DONE |
 | Release commit and tag | B, R, merge, v0.30.1 after Cavi's round | NOT STARTED |
 | Rollout | Cavi pins the revision and archive | NOT STARTED |
 | Post-release | demo rows against the tag | NOT STARTED |
@@ -197,3 +197,4 @@ PROP-2026-0010, TEST-2026-0018, INC-2026-0010.
 |---|---|---|---|
 | 1 | 2026-12-31 | Claude (Sonnet 5.6) | Created |
 | 2 | 2026-12-31 | Claude (Sonnet 5.6) | Approved; approval and its limits recorded. No change of scope. |
+| 3 | 2026-12-31 | Claude (Sonnet 5.6) | P2 to P4 done. |

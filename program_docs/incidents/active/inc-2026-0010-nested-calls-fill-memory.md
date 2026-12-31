@@ -2,7 +2,7 @@
 document_id: INC-2026-0010
 title: "Incident: reading nested calls fills the memory"
 document_type: incident
-status: active
+status: mitigated
 
 created_date: 2026-12-31
 last_updated: 2026-12-31
@@ -59,7 +59,7 @@ next_review_date: 2027-07-01
 
 # "Incident: reading nested calls fills the memory"
 
-> **Status:** Active
+> **Status:** Mitigated
 > **Created:** 2026-12-31
 > **Last Updated:** 2026-12-31
 > **Owner:** Capy Engine
@@ -71,7 +71,7 @@ A script with calls inside calls takes all memory of the process that reads it.
 High: the host is killed, with no error.
 
 ## Status
-Active. Cause shown; repair proposed in PROP-2026-0010, not built.
+Mitigated: repaired in commit `efaa683` (0.30.1), not released yet.
 
 ## Discovery Context
 Found by the downstream Cavi compiler (its deviation DEV-300).
@@ -125,7 +125,7 @@ whole copy again on each reuse. The list grows about 7 times per level.
 The depth bound (64) is far above the depth at which memory ends. No test measures memory.
 
 ## Resolution
-Proposed: add only what the list does not hold (C-01).
+A list takes only what it does not hold (commit `efaa683`).
 
 ## Verifying Tests
 TEST-2026-0018 T-01, M2.
@@ -153,3 +153,4 @@ PROP-2026-0010, PLAN-2026-0011, TEST-2026-0018.
 | Revision | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-31 | Claude (Sonnet 5.6) | Created |
+| 2 | 2026-12-31 | Claude (Sonnet 5.6) | Mitigated by efaa683. |

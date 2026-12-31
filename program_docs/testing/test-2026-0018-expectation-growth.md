@@ -2,11 +2,11 @@
 document_id: TEST-2026-0018
 title: "Test: memory and sameness with one member per expectation (0.30.1)"
 document_type: test
-status: active
+status: completed
 
 created_date: 2026-12-31
 last_updated: 2026-12-31
-document_revision: 1
+document_revision: 2
 
 authors:
   - Claude (Sonnet 5.6)
@@ -55,7 +55,7 @@ next_review_date: 2027-07-01
 
 # "Test: memory and sameness with one member per expectation (0.30.1)"
 
-> **Status:** Active
+> **Status:** Completed
 > **Created:** 2026-12-31
 > **Last Updated:** 2026-12-31
 > **Owner:** Capy Engine
@@ -114,25 +114,53 @@ and the speed rows (`cavi-run-speed`, `cavi-script-speed`, `cavi-build-speed`, `
 Every limit met. A miss stops the release and goes to the owner.
 
 ## Actual Results
-Not run yet.
+Old: `e9040d1`. New: commit B `efaa683`. All on mains power, 2026-12-31; 1-minute load 3 to 6.
+
+| ID | Result | Figures |
+|---|---|---|
+| T-01 / M1 | PASS | fails on `e9040d1` (missing comma at 12 levels: 212,840,557 bytes of live heap, limit 20,971,520); passes on B |
+| M2 | PASS | 16 line forms at 1 to 128 levels and 5 further forms: highest footprint 52 MB (a correct call line, 20 levels); limit 64 MB |
+| M3 | PASS | instructions, 10 largest ordinary files: total +0.78 % (limit +1.0 %), worst file +2.14 % (limit +3 %) |
+| T-02 `.cavi` | PASS | 2,720 files, 16,320 inputs (whole and five damaged copies): 16,319 the same, 1 not compared, 0 different |
+| T-02 engine samples | PASS | 165 script runs over the sample libraries, 5,368 inputs (`check`, `ast`, `run`): all the same |
+| T-02 C headers | PASS | `c_header.capy` on 16 preprocessed system headers, 2,956 inputs: all the same |
+| T-02 fuzz | PASS | blocks 8,000 runs, brackets 4,000, libraries 6,000: 0 different. Expressions 2,000: 0 different once the thread number in a crash message is removed; 76 of the 2,000 abort by stack overflow in **both** engines (see Defects) |
+| T-03 | PASS | C interface, 16,320 `.cavi` inputs: diagnostics (code, severity, message, help, position, labels, context) 16,319 the same, 1 not compared, 0 different |
+| T-04 | PASS with the notes below | tests, clippy, mkdocs, publishable, golden: exit 0; `capy check` 128 of 129; wasm: one failure, the same on old and new (EXC-001) |
+
+"Not compared" means `e9040d1` passed 400 MB or 20 s on a damaged copy; the new engine finished it.
+
+Notes on T-04:
+- `samples/left-recursion-rejected` fails `capy check` on both engines: it is a sample that must be refused.
+- `python3 rust/devtools/check_publishable.py`, as GATE-001 writes it, fails from the repository root (`cargo metadata` finds no
+  `Cargo.toml`); run from `rust/` it passes.
+- wasm, old and new: 140 cases, PASS 128, FAIL 1 (`parse-recovery/broken.capy`), SKIP 8, SANDBOX-LIMITED 3.
+
+Seen outside the limits: peak memory footprint of `capy ast` on the largest files is equal or lower, except
+`cavirivet/src/features/lower.cavi`: 81 to 82 MB before, 93 to 94 MB after (7 runs each; its maximum resident size fell from
+about 100 to 95 MB). No limit here covers it; Cavi's memory limit is judged in Cavi's round.
 
 ## Result
-Not run yet.
+PASS
 
 ## Evidence
-To be added.
+Old command line sha256 `7edfa2b9...`, new `819dc389...`; old C library `8ce6d695f34bb5badbdd6f999512bfb2a080d1b3a2f7c67477479d11c010b246`
+(the archive Cavi pins today, rebuilt from a copy of `e9040d1` in another folder), new `a07a92aa4d1605ac036371b401a1d024e2aa615c6fc78fecc8d873cfcf52a780`
+(built in the worktree; **not** the release archive).
 
 ## Evidence Sources
-To be added: commands, result files, hashes of both engines' binaries and of the archive.
+Scripts and logs in the Cavi repository, `.agents/actors/compiler-engineer-2/work/engine-expect/` (not committed): `gates.sh`,
+`gates2.sh`, `cmp/` (`compare.py`, `capi.py`, `cdiag.c`, `build-ffi.sh`, `m23.sh`, `fuzz.sh` and their `.txt` logs).
 
 ## Executed By
--
+Claude (Sonnet 5.6)
 
 ## Executed At
--
+2026-12-31
 
 ## Defects Raised
-INC-2026-0010.
+INC-2026-0010. The expression fuzzer also met the stack overflow of a capture that names itself (`set context.a a` with the
+capture `a`); it is in 0.30.0, is not changed here, and is repaired on the branch of 0.31.0.
 
 ## Related Documents
 PROP-2026-0010, PLAN-2026-0011, INC-2026-0010.
@@ -142,3 +170,4 @@ PROP-2026-0010, PLAN-2026-0011, INC-2026-0010.
 | Revision | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-31 | Claude (Sonnet 5.6) | Created |
+| 2 | 2026-12-31 | Claude (Sonnet 5.6) | Actual results. Limits unchanged. |

@@ -229,6 +229,34 @@ enum LazyExp {
     Newline,
 }
 
+impl LazyExp {
+    /// Whether both entries stand for the same expectation. A literal is compared
+    /// by shape and element, without reading its text.
+    fn same(&self, o: &LazyExp) -> bool {
+        match (self, o) {
+            (LazyExp::Lit { func: a, elem: i }, LazyExp::Lit { func: b, elem: j }) => {
+                i == j && Arc::ptr_eq(a, b)
+            }
+            (LazyExp::Owned(a), LazyExp::Owned(b)) => a == b,
+            (LazyExp::Newline, LazyExp::Newline) => true,
+            _ => false,
+        }
+    }
+}
+
+/// Append to a list of expectations the members it does not hold yet. The lists
+/// are read as a set, so a repeat changes nothing that is reported; without this
+/// a replayed memo entry appended its whole list again and a list grew by a
+/// factor at each level of nesting (INC-2026-0010). A list stays short (bounded
+/// by the library), so a linear look-up is enough.
+fn add_missing(into: &mut Vec<LazyExp>, from: &[LazyExp]) {
+    for l in from {
+        if !into.iter().any(|x| x.same(l)) {
+            into.push(l.clone());
+        }
+    }
+}
+
 impl Furthest {
     /// The old `expected` set, rebuilt: same members, same ordering and de-duplication.
     fn expected_set(&self) -> BTreeSet<Expectation> {
@@ -597,7 +625,7 @@ impl Recording {
                     n.lazy.extend_from_slice(lazy);
                     n.ctx = c;
                 }
-                std::cmp::Ordering::Equal => n.lazy.extend_from_slice(lazy),
+                std::cmp::Ordering::Equal => add_missing(&mut n.lazy, lazy),
                 std::cmp::Ordering::Less => {}
             },
         }
@@ -1483,7 +1511,7 @@ impl OuterP {
                 self.furthest.ctx = self.ctx_stack.clone();
             }
             std::cmp::Ordering::Equal => {
-                self.furthest.lazy.push(le);
+                add_missing(&mut self.furthest.lazy, std::slice::from_ref(&le));
                 if self.furthest.ctx.is_empty() {
                     self.furthest.ctx = self.ctx_stack.clone();
                 }
@@ -1607,7 +1635,7 @@ impl OuterP {
                     self.furthest.ctx = c;
                 }
                 std::cmp::Ordering::Equal => {
-                    self.furthest.lazy.extend_from_slice(&n.lazy);
+                    add_missing(&mut self.furthest.lazy, &n.lazy);
                     if self.furthest.ctx.is_empty() {
                         self.furthest.ctx = full();
                     }

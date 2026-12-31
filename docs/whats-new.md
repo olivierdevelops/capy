@@ -4,6 +4,14 @@ title: What's new — engine primitives shipped in this release
 
 # What's new
 
+## 0.30.1 — reading nested calls no longer fills the memory
+
+**Fixed.** A line with calls inside calls could take all memory of the process, with a typing
+mistake at five levels or so, without one at about twenty-four. The list of expected things now
+holds each member once. A wrong line now gets its message, and some correct lines that could not
+be read before are accepted, up to the depth bound. Nothing else changes: no API, no tree, no
+message.
+
 ## 0.30.0 — a number literal may have an exponent
 
 **Added.** `1e21`, `1E21`, `1.0e-12` and `1.5E+3` are one number token and a float, read as the

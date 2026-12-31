@@ -2,11 +2,16 @@
 document_id: PLAN-2026-0011
 title: "Implementation Plan: a list of expectations holds each member once (0.30.1)"
 document_type: plan
-status: under-review
+status: approved
 
 created_date: 2026-12-31
 last_updated: 2026-12-31
-document_revision: 1
+document_revision: 2
+
+approval:
+  approved_by:
+    - Project owner
+  approved_date: 2026-12-31
 
 authors:
   - Claude (Sonnet 5.6)
@@ -54,7 +59,7 @@ next_review_date: 2027-07-01
 
 # "Implementation Plan: a list of expectations holds each member once (0.30.1)"
 
-> **Status:** Under review
+> **Status:** Approved
 > **Created:** 2026-12-31
 > **Last Updated:** 2026-12-31
 > **Owner:** Capy Engine
@@ -64,7 +69,7 @@ PROP-2026-0010 revision 1: G-01, G-02, R1-R4, UC-01, UC-02, C-01. Not owned: 0.3
 this repair in and correct the previous version its release document names, before its tag.**
 
 ## Live Status Summary
-All tasks NOT STARTED. Next: the owner's approval. Blockers: approval of the proposal, this plan and EXC-001. Target: 0.30.1.
+Approved. Next: P2. Blockers: none for P2 to P4; P5 waits for a check of the results, then for Cavi's round. Target: 0.30.1.
 A probe of C-01 (not committed, not released) gave the figures that TEST-2026-0018 calls known.
 
 ## Requirements and Use Cases
@@ -158,7 +163,8 @@ missing comma and an unfinished line, each run through typecheck, expand, run an
 |---|---|---|
 | 2026-12-31 | decision | Number 0.30.1. The two fixes once planned for it went into 0.31.0 and do not travel with this repair. |
 | 2026-12-31 | decision | Start from `e9040d1`, without the unreleased 0.31.0. |
-| 2026-12-31 | finding | `wasm_check.sh` fails one case on 0.30.0 (INC-2026-0003): EXC-001 asked for. |
+| 2026-12-31 | finding | `wasm_check.sh` fails one case on 0.30.0 (INC-2026-0003): EXC-001 asked for. A second failure is not covered. |
+| 2026-12-31 | approval | Asked of the project owner on 2026-12-31: "Do you approve the exception for that one failing browser test, and tagging and pushing engine 0.30.1 once Cavi 0.23.12 passes its tests?" Answer: "ok". Before it they were shown PROP-2026-0010, PLAN-2026-0011 and the limits of TEST-2026-0018 at commit 92bb17d, with both changes of behaviour. The repair itself was approved earlier the same day (Cavi ADR-0103). Merge to engine main waits for a check of the P3 and P4 results; tag and push wait for Cavi's round. |
 
 ## Rollout Strategy
 As "Order of main, archive and tag".
@@ -190,3 +196,4 @@ PROP-2026-0010, TEST-2026-0018, INC-2026-0010.
 | Revision | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-31 | Claude (Sonnet 5.6) | Created |
+| 2 | 2026-12-31 | Claude (Sonnet 5.6) | Approved; approval and its limits recorded. No change of scope. |

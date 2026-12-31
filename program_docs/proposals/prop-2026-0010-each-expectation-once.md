@@ -2,11 +2,16 @@
 document_id: PROP-2026-0010
 title: "Proposal: a list of expectations holds each member once"
 document_type: proposal
-status: under-review
+status: approved
 
 created_date: 2026-12-31
 last_updated: 2026-12-31
-document_revision: 1
+document_revision: 2
+
+approval:
+  approved_by:
+    - Project owner
+  approved_date: 2026-12-31
 
 authors:
   - Claude (Sonnet 5.6)
@@ -55,7 +60,7 @@ next_review_date: 2027-07-01
 
 # "Proposal: a list of expectations holds each member once"
 
-> **Status:** Under review
+> **Status:** Approved
 > **Created:** 2026-12-31
 > **Last Updated:** 2026-12-31
 > **Owner:** Capy Engine
@@ -125,7 +130,7 @@ accepted: with Cavi's grammar, correct calls inside calls stop at 24 levels toda
 | GATE-001 | Applies | planned | PASS | none |
 | GATE-002 | Applies | `wasm_check.sh` fails on one case before and after (INC-2026-0003) | EXCEPTION REQUESTED | EXC-001 |
 
-**EXC-001 (asked for, not in the register yet).** Rule: GATE-002, the `wasm_check.sh` line. Reason: INC-2026-0003, a failure
+**EXC-001 (approved 2026-12-31, in the exceptions register).** Rule: GATE-002, the `wasm_check.sh` line. Reason: INC-2026-0003, a failure
 that exists in 0.30.0. Scope: the one case `parse-recovery/broken.capy`, this release only; any other wasm difference fails.
 Expiry: when v0.30.1 is tagged. Approver: the project owner. Without it the gate is PARTIAL and the release does not go out.
 
@@ -197,7 +202,7 @@ One plan, PLAN-2026-0011.
 None for the engine. Cavi's own Go code on the newly accepted depths is measured in Cavi's round.
 
 ## Approval
-Not approved. Waits for the project owner.
+Asked of the project owner on 2026-12-31: "Do you approve the exception for that one failing browser test, and tagging and pushing engine 0.30.1 once Cavi 0.23.12 passes its tests?" Answer: "ok". Before it they were shown PROP-2026-0010, PLAN-2026-0011 and the limits of TEST-2026-0018 at commit 92bb17d, with both changes of behaviour. The repair itself was approved earlier the same day (Cavi ADR-0103).
 
 ## Related Documents
 PLAN-2026-0011, TEST-2026-0018, INC-2026-0010, INC-2026-0003.
@@ -207,3 +212,4 @@ PLAN-2026-0011, TEST-2026-0018, INC-2026-0010, INC-2026-0003.
 | Revision | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-12-31 | Claude (Sonnet 5.6) | Created |
+| 2 | 2026-12-31 | Claude (Sonnet 5.6) | Approved; approval recorded. No other change. |

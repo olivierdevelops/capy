@@ -95,7 +95,7 @@ anything until an approval is recorded.
 | [Codebase rules](codebase-rules.md) | STD-2026-0003 | 1 | active | CODE-001…003 |
 | [Architecture rules](architecture-rules.md) | STD-2026-0004 | 1 | active | ARCH-001…003 |
 | [Quality expectations](quality-expectations.md) | STD-2026-0005 | 1 | active | QUAL-001…003, GATE-001, GATE-002 |
-| [Exceptions](exceptions.md) | STD-2026-0006 | 1 | active | — |
+| [Exceptions](exceptions.md) | STD-2026-0006 | 2 | active | — |
 
 ## Rule index
 
@@ -134,7 +134,7 @@ deleted.
 
 ## Approved exceptions
 
-None. See the [register](exceptions.md).
+EXC-001 (GATE-002, one wasm case, release 0.30.1). See the [register](exceptions.md).
 
 ## Superseded rules
 
@@ -157,6 +157,7 @@ cost paid to make the rule holdable, not a departure from it.
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | EXC-001 approved |
 | 2026-09-16 | Index created; STD-2026-0001…0006 authored at revision 1, codifying existing practice |
 | 2026-09-16 | References retargeted from `CLAUDE.md` to `AGENTS.md`, which is now the authoritative instruction file. The rules are unchanged — only where a contributor reads them moved. Historical documents (proposals, plans, releases) keep their original citation, because they record what was validated at the time |
 

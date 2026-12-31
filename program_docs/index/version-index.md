@@ -77,6 +77,7 @@ Lookup by software version, per `DOCUMENTATION.md` §17.
 
 | Version | Plan | Scope |
 |---|---|---|
+| 0.30.1 | PLAN-2026-0011 | one member per expectation (PROP-2026-0010), REL-0.30.1 under review, not tagged |
 | — | — | **PROP-2026-0001 is complete** (0.21.0, 0.22.0). **PROP-2026-0004 is complete** (0.23.0). **PROP-2026-0005 is complete** (0.24.0). **PROP-2026-0008 is complete** (0.26.0). `PROP-2026-0003`, `PROP-2026-0006` and `PROP-2026-0007` are drafts with no plan. |
 
 ## Change History

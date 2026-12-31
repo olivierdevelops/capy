@@ -5,8 +5,8 @@ document_type: standard
 status: active
 
 created_date: 2026-09-16
-last_updated: 2026-09-16
-document_revision: 1
+last_updated: 2026-12-31
+document_revision: 2
 
 authors:
   - Olivier
@@ -53,18 +53,18 @@ next_review_date: 2027-03-16
 
 > **Status:** Active
 > **Created:** 2026-09-16
-> **Last Updated:** 2026-09-16
+> **Last Updated:** 2026-12-31
 > **Owner:** Capy Engine
 
 ## Summary
 
-**No exceptions are currently approved.**
+One exception is approved: EXC-001.
 
 ## Register
 
 | ID | Rule | Scope | Reason | Approver | Granted | Expires | Status |
 |---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | *(none)* |
+| EXC-001 | GATE-002, the `wasm_check.sh` line | the one case `parse-recovery/broken.capy`, release 0.30.1 only; any other wasm difference fails | INC-2026-0003, a failure that exists in 0.30.0 | Project owner | 2026-12-31 | when v0.30.1 is tagged | approved |
 
 ## How to request one
 
@@ -90,3 +90,4 @@ Recorded because they look like exceptions and are not:
 | Revision | Date | Author | Change |
 |---|---|---|---|
 | 1 | 2026-09-16 | Olivier | Initial standard, codifying rules already enforced in `AGENTS.md` and in the verification gates |
+| 2 | 2026-12-31 | Claude (Sonnet 5.6) | EXC-001. Asked: "Do you approve the exception for that one failing browser test, and tagging and pushing engine 0.30.1 once Cavi 0.23.12 passes its tests?" Answer: "ok". |

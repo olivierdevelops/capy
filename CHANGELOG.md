@@ -8,6 +8,18 @@ may break between minor versions**.
 
 ## [Unreleased]
 
+## [0.30.1] — 2026-12-31
+
+### Fixed
+
+- Reading calls inside calls no longer fills the memory (INC-2026-0010). The lists of "what was
+  expected here" were appended to without a look at what they held, and the parse memo appended
+  its copy again on each reuse, so a list grew about seven times per level. A list now holds each
+  member once (`make_parser.rs` `add_missing`). Trees and diagnostics are unchanged wherever
+  0.30.0 finished. Two things that 0.30.0 ended by running out of memory now have a result: a
+  deeply nested line with a mistake gets its message, and some deeply nested correct lines are
+  now accepted, up to the depth bound.
+
 ## [0.30.0] — 2026-12-20
 
 ### Added

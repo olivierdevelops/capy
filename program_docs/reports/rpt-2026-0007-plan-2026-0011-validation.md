@@ -81,6 +81,10 @@ TEST-2026-0018.
 - wasm: one failure on both, covered by EXC-001.
 - The old binaries were built a second time from a copy of `e9040d1`, so that both sides are known builds: the number of
   builds is one command line and one C library higher than the plan states.
+- PROP-2026-0010 gives 33 levels for `f(...)` with Cavi's grammar; that is the engine's clean tree. A Cavi copy built on
+  this commit accepts 32: at 33 the tree reads the outermost call as another shape (the first reading fails on the depth
+  bound and another is taken), which Cavi refuses. 31 to 96 levels in eight kinds of line: every accepted program printed the
+  right value.
 - The builds in the worktree include two of the C library's profile (old, new), as the plan states.
 
 ## Unintended Behaviour

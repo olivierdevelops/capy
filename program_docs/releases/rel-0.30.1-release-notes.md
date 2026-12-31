@@ -109,8 +109,10 @@ PLAN-2026-0011 (approved), proposal PROP-2026-0010.
 ## Changed
 Two changes of behaviour, both where 0.30.0 ran out of memory:
 1. a deeply nested line with a mistake now gets its message;
-2. some deeply nested correct lines are now accepted, up to the depth bound (with Cavi's grammar: 33 calls for `f(...)`, 32
-   for `a.f(...)`; 0.30.0 stopped near 24).
+2. some deeply nested correct lines are now accepted, up to the depth bound (0.30.0 stopped near 24). Through Cavi a `def`,
+   assignment or argument line holds 32 calls inside each other, a `print` argument 31. One level past that, the engine can
+   still return a clean tree that reads the outermost call as another shape, which Cavi refuses (`E_M2_UNSUPPORTED`);
+   further levels give `E0003`. No wrong result was seen.
 
 ## Fixed
 INC-2026-0010: `make_parser.rs` `LazyExp::same` and `add_missing`, at the three places that add to a list of expectations.

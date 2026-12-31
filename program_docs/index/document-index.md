@@ -141,24 +141,29 @@ Lookup by ID, type, status, component and owner, per `DOCUMENTATION.md` §17.
 | STD-2026-0005 | Quality Expectations and Validation Gates | standard | active | All | Capy Engine | 2026-09-16 | [`standards/quality-expectations.md`](../standards/quality-expectations.md) |
 | STD-2026-0006 | Approved Exceptions | standard | active | All | Capy Engine | 2026-09-16 | [`standards/exceptions.md`](../standards/exceptions.md) |
 | ADR-0002 | Consolidate PLAN-B through PLAN-E into One Plan and One Release | decision | approved | capy-core | Capy Engine | 2026-09-16 | [`decisions/adr-0002-consolidate-plans-b-to-e.md`](../decisions/adr-0002-consolidate-plans-b-to-e.md) |
+| PROP-2026-0010 | A list of expectations holds each member once | proposal | under-review | capy-core | Capy Engine | 2026-12-31 | [`proposals/prop-2026-0010-each-expectation-once.md`](../proposals/prop-2026-0010-each-expectation-once.md) |
+| PLAN-2026-0011 | Implementation Plan — each expectation once (0.30.1) | plan | under-review | capy-core | Capy Engine | 2026-12-31 | [`plans/plan-2026-0011-each-expectation-once.md`](../plans/plan-2026-0011-each-expectation-once.md) |
+| TEST-2026-0018 | Test — memory and sameness with one member per expectation | test | active | capy-core | Capy Engine | 2026-12-31 | [`testing/test-2026-0018-expectation-growth.md`](../testing/test-2026-0018-expectation-growth.md) |
+| INC-2026-0010 | Incident — reading nested calls fills the memory | incident | active | capy-core | Capy Engine | 2026-12-31 | [`incidents/active/inc-2026-0010-nested-calls-fill-memory.md`](../incidents/active/inc-2026-0010-nested-calls-fill-memory.md) |
 
 ## By status
 
 | Status | Documents |
 |---|---|
-| active | REF-2026-0001, STD-2026-0000…0006, DEMO-2026-0001…0005, MAN-2026-0001…0003, SYS-2026-0001, ARCH-2026-0001, ARCH-2026-0002, TRBL-2026-0001, INC-2026-0003 |
+| active | REF-2026-0001, STD-2026-0000…0006, DEMO-2026-0001…0005, MAN-2026-0001…0003, SYS-2026-0001, ARCH-2026-0001, ARCH-2026-0002, TRBL-2026-0001, INC-2026-0003, TEST-2026-0018, INC-2026-0010 |
 | draft | PROP-2026-0003, PROP-2026-0006, PROP-2026-0007 |
 | mitigated | INC-2026-0005 |
 | approved | ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, PLAN-2026-0008 |
 | completed | TEST-2026-0001…0015, RPT-2026-0001…0005, PLAN-2026-0001…0007, REL-0.21.0, REL-0.22.0, REL-0.23.0, REL-0.24.0, REL-0.26.0, REL-0.27.0, REL-0.27.1, REL-0.28.0, REL-0.29.0, REL-0.30.0 |
 | implemented | PROP-2026-0001, PROP-2026-0002, PROP-2026-0004, PROP-2026-0005, PROP-2026-0008 |
 | resolved | INC-2026-0001, INC-2026-0002, INC-2026-0004 |
+| under-review | PROP-2026-0010, PLAN-2026-0011 |
 
 ## By component
 
 | Component | Documents |
 |---|---|
-| capy-core | PLAN-2026-0008, INC-2026-0005, PROP-2026-0001, PROP-2026-0003, PROP-2026-0004, INC-2026-0001, REL-0.23.0, PLAN-2026-0001, PLAN-2026-0003, PLAN-2026-0004, PROP-2026-0005, ADR-0004, TEST-2026-0012, TEST-2026-0013, RPT-2026-0004, DEMO-2026-0004, ADR-0003, TEST-2026-0009…0011, RPT-2026-0003, DEMO-2026-0003, MAN-2026-0002, PROP-2026-0007, PROP-2026-0008, PLAN-2026-0005, ADR-0005, INC-2026-0002, TEST-2026-0015, RPT-2026-0005, DEMO-2026-0005, ARCH-2026-0002, PLAN-2026-0005, ADR-0005, INC-2026-0002, TEST-2026-0015, RPT-2026-0005, DEMO-2026-0005, ARCH-2026-0002 |
+| capy-core | PROP-2026-0010, PLAN-2026-0011, TEST-2026-0018, INC-2026-0010, PLAN-2026-0008, INC-2026-0005, PROP-2026-0001, PROP-2026-0003, PROP-2026-0004, INC-2026-0001, REL-0.23.0, PLAN-2026-0001, PLAN-2026-0003, PLAN-2026-0004, PROP-2026-0005, ADR-0004, TEST-2026-0012, TEST-2026-0013, RPT-2026-0004, DEMO-2026-0004, ADR-0003, TEST-2026-0009…0011, RPT-2026-0003, DEMO-2026-0003, MAN-2026-0002, PROP-2026-0007, PROP-2026-0008, PLAN-2026-0005, ADR-0005, INC-2026-0002, TEST-2026-0015, RPT-2026-0005, DEMO-2026-0005, ARCH-2026-0002, PLAN-2026-0005, ADR-0005, INC-2026-0002, TEST-2026-0015, RPT-2026-0005, DEMO-2026-0005, ARCH-2026-0002 |
 | capy-cli | PROP-2026-0001, PROP-2026-0002, PLAN-2026-0001, PROP-2026-0008, PLAN-2026-0005, ADR-0005, TEST-2026-0015, RPT-2026-0005, DEMO-2026-0005, MAN-2026-0003 |
 | capy-ffi | PROP-2026-0008, ADR-0005, PLAN-2026-0005, TEST-2026-0015, RPT-2026-0005, DEMO-2026-0005, MAN-2026-0003, ARCH-2026-0002 |
 | capy-wasm-abi | PROP-2026-0001, PROP-2026-0007, INC-2026-0003 |
@@ -168,16 +173,16 @@ Lookup by ID, type, status, component and owner, per `DOCUMENTATION.md` §17.
 
 | Prefix | Next |
 |---|---|
-| `PROP` | PROP-2026-0009 |
+| `PROP` | PROP-2026-0011 |
 | `STD` | STD-2026-0007 |
-| `PLAN` | PLAN-2026-0009 |
-| `TEST` | TEST-2026-0016 |
+| `PLAN` | PLAN-2026-0012 |
+| `TEST` | TEST-2026-0019 |
 | `DEMO` | DEMO-2026-0006 |
 | `MAN` | MAN-2026-0004 |
 | `SYS` | SYS-2026-0002 |
 | `ARCH` | ARCH-2026-0003 |
 | `ADR` | ADR-0006 |
-| `INC` | INC-2026-0006 |
+| `INC` | INC-2026-0011 |
 | `TRBL` | TRBL-2026-0002 |
 | `RPT` | RPT-2026-0006 |
 
@@ -203,3 +208,4 @@ Lookup by ID, type, status, component and owner, per `DOCUMENTATION.md` §17.
 | 16 | 2026-12-10 | Olivier, Claude | PLAN-2026-0008 approved; added REL-0.28.0 |
 | 17 | 2026-12-15 | Olivier, Claude | Added REL-0.29.0 |
 | 18 | 2026-12-20 | Olivier, Claude | Added REL-0.30.0 |
+| 19 | 2026-12-31 | Claude | Added PROP-2026-0010, PLAN-2026-0011, TEST-2026-0018, INC-2026-0010 (numbers taken on other branches skipped) |
